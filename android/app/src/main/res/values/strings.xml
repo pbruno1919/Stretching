@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Stretching</string>
+    <string name="title_activity_main">Stretching</string>
+    <string name="package_name">it.pbruno.stretching</string>
+    <string name="custom_url_scheme">it.pbruno.stretching</string>
+</resources>

@@ -1,0 +1,82 @@
+name: APK Android
+
+# Ogni push su main compila l'APK (lo trovi negli "Artifacts" del run).
+# Quando VERSION in app.js cambia, pubblica anche una Release con Stretching.apk (l'app la usa per gli aggiornamenti).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Dipendenze e copia della web app
+        run: |
+          npm ci
+          npm run sync
+
+      - name: Chiave di firma
+        env:
+          PALESTRA_SIGNING: ${{ secrets.PALESTRA_SIGNING }}
+        run: |
+          if [ -z "$PALESTRA_SIGNING" ]; then
+            echo "::warning::Segreto PALESTRA_SIGNING mancante: APK di prova firmato con chiave temporanea"
+            echo "SIGNED=no" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          PW="${PALESTRA_SIGNING%%:*}"
+          echo "::add-mask::$PW"
+          printf '%s' "${PALESTRA_SIGNING#*:}" | base64 -d > "$RUNNER_TEMP/app.jks"
+          {
+            echo "SIGNED=yes"
+            echo "APP_KEYSTORE=$RUNNER_TEMP/app.jks"
+            echo "APP_KEYSTORE_PASSWORD=$PW"
+            echo "APP_KEY_PASSWORD=$PW"
+            echo "APP_KEY_ALIAS=palestra"
+          } >> "$GITHUB_ENV"
+
+      - name: Compilazione
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          if [ "$SIGNED" = "yes" ]; then
+            ./gradlew --no-daemon assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../Stretching.apk
+          else
+            ./gradlew --no-daemon assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../Stretching.apk
+          fi
+          ls -la ../Stretching.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Stretching.apk
+          path: Stretching.apk
+
+      - name: Release (se la versione di app.js non è ancora pubblicata)
+        if: github.ref == 'refs/heads/main' && env.SIGNED == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$(grep -oP "const VERSION = '\K[0-9.]+" app.js)"
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "$TAG già pubblicata"; exit 0; fi
+          NOTES="Scarica Stretching.apk dal telefono, aprilo e conferma l'installazione (o \"Aggiorna\")."
+          if [ -f "release-notes/${TAG}.md" ]; then NOTES="$(cat "release-notes/${TAG}.md")"; fi
+          gh release create "$TAG" Stretching.apk --target "$GITHUB_SHA" --title "Stretching ${TAG#v}" --notes "$NOTES"
