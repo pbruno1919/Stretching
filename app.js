@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -96,32 +96,54 @@
   }
 
   // ---------------------------------------------------------------- routine: durata e passi della seduta
-  function itemPnf(it) { return it.usePnf ? Object.assign({}, D.PNF_DEFAULT, (ex(it.exId) || {}).pnf || {}, it.pnf || {}) : null; }
-  /** Sequenza di passi di una routine: preparazione, tenute, fasi PNF, cambio lato, pause tra le serie. */
+  const breathSec = () => Math.max(2, (+S.settings.breathIn || 3) + (+S.settings.breathOut || 3));
+  const repSec = () => Math.max(1, +S.settings.repSec || 4);
+  /** PNF nel formato 2 (relax in respiri, contrazione e antagonista in secondi). Converte il vecchio formato a secondi. */
+  function normPnf(p) {
+    if (!p) return null;
+    if (p.v === 2) return Object.assign({}, D.PNF_DEFAULT, p);
+    return { v: 2, relax: Math.max(1, Math.round((p.post || p.pre || 20) / 6)), contract: p.contract || 6, antag: 0, cycles: p.cycles || 2 };
+  }
+  function itemPnf(it) { return it.usePnf ? Object.assign({}, D.PNF_DEFAULT, normPnf((ex(it.exId) || {}).pnf) || {}, normPnf(it.pnf) || {}) : null; }
+  function itemMode(it) { const e = ex(it.exId); return it.mode || (e && e.kind === 'breath' ? 'breath' : e && e.kind === 'mob' ? 'reps' : 'time'); }
+  function itemPhases(it) { const e = ex(it.exId); return it.phases || (e && e.def && e.def.phases) || null; }
+  function itemReps(it) { const e = ex(it.exId); return it.reps || (e && e.def.reps) || 10; }
+  /** Sequenza di passi di una routine: preparazione, tenute a tempo o a respiri, ripetizioni, fasi PNF, cambio lato, pause. */
   function buildSteps(r) {
-    const st = S.settings, steps = [];
+    const st = S.settings, steps = [], bs = breathSec(), rs = repSec();
     r.items.forEach((it, i) => {
       const e = ex(it.exId); if (!e) return;
       const sides = it.sides === 2 ? [1, 2] : [0];
-      const pnf = itemPnf(it);
+      const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it);
       const base = { item: i, exId: it.exId, sets: it.sets || 1 };
+      const B = (x, o) => steps.push(Object.assign({}, base, x, o));
+      const holdBr = (x, n, ph, cue) => B(x, { kind: 'hold', unit: 'resp', n, sec: n * bs, ph, cue: cue || '' });
+      const reps = (x, n, ph) => B(x, { kind: 'mob', unit: 'rep', n, sec: n * rs, ph, cue: n + ' ripetizioni lente e controllate' });
+      const pnfBlock = (x, label) => {
+        holdBr(x, pnf.relax, label || 'Relax', 'Rilassati in allungamento');
+        for (let c = 1; c <= pnf.cycles; c++) {
+          B(x, { kind: 'contract', unit: 's', sec: pnf.contract, ph: 'Contrai · ' + c + ' di ' + pnf.cycles, cue: 'Spingi contro l’appoggio, senza muoverti' });
+          if (pnf.antag > 0) B(x, { kind: 'antag', unit: 's', sec: pnf.antag, ph: 'Antagonista', cue: 'Contrai il muscolo opposto: portati più in là' });
+          holdBr(x, pnf.relax, 'Più a fondo', 'Espira, rilascia e scendi un po’ di più');
+        }
+      };
       for (let s = 1; s <= (it.sets || 1); s++) {
         sides.forEach((side, k) => {
+          const x = { set: s, side };
           const prepSec = k === 1 ? st.switchSec : st.prep;
-          if (prepSec > 0) steps.push(Object.assign({}, base, { set: s, side, kind: 'prep', sec: prepSec, ph: k === 1 ? 'Cambia lato' : 'Preparati', cue: k === 1 ? 'Passa all’altro lato' : (e.how || 'Mettiti in posizione') }));
-          if (pnf) {
-            steps.push(Object.assign({}, base, { set: s, side, kind: 'hold', sec: pnf.pre, ph: 'Allunga', cue: 'Arriva al primo punto di tensione' }));
-            for (let c = 1; c <= pnf.cycles; c++) {
-              steps.push(Object.assign({}, base, { set: s, side, kind: 'contract', sec: pnf.contract, ph: 'Contrai · ' + c + ' di ' + pnf.cycles, cue: 'Spingi contro la resistenza, senza muoverti' }));
-              steps.push(Object.assign({}, base, { set: s, side, kind: 'relax', sec: pnf.relax, ph: 'Rilascia', cue: 'Lascia andare ed espira' }));
-              steps.push(Object.assign({}, base, { set: s, side, kind: 'hold', sec: pnf.post, ph: 'Allunga di più', cue: 'Scendi un po’ più a fondo' }));
-            }
-          } else {
-            const mob = e.kind === 'mob';
-            steps.push(Object.assign({}, base, { set: s, side, kind: 'hold', sec: it.sec, ph: mob ? 'Mobilità' : 'Tenuta', cue: mob ? (it.reps ? it.reps + ' ripetizioni lente' : 'Ripetizioni lente e controllate') : (e.cues && e.cues[0]) || '' }));
-          }
+          if (prepSec > 0) B(x, { kind: 'prep', unit: 's', sec: prepSec, ph: k === 1 ? 'Cambia lato' : 'Preparati', cue: k === 1 ? 'Passa all’altro lato' : (e.how || 'Mettiti in posizione') });
+          if (phases) phases.forEach(p => {
+            if (p.t === 'pnf') { if (pnf) pnfBlock(x, p.label); else holdBr(x, p.n || itemReps(it), p.label || 'Tenuta'); }
+            else if (p.t === 'breath') holdBr(x, p.n, p.label || 'Tenuta');
+            else if (p.t === 'reps') reps(x, p.n, p.label || 'Ripetizioni');
+            else B(x, { kind: 'hold', unit: 's', sec: p.n, ph: p.label || 'Tenuta', cue: '' });
+          });
+          else if (pnf) pnfBlock(x);
+          else if (mode === 'breath') holdBr(x, itemReps(it), 'Tenuta', (e.cues && e.cues[0]) || '');
+          else if (mode === 'reps') reps(x, itemReps(it), 'Mobilità');
+          else B(x, { kind: 'hold', unit: 's', sec: it.sec || 30, ph: 'Tenuta', cue: (e.cues && e.cues[0]) || '' });
         });
-        if (s < (it.sets || 1) && st.setRest > 0) steps.push(Object.assign({}, base, { set: s, side: 0, kind: 'rest', sec: st.setRest, ph: 'Pausa', cue: 'Respira, poi la prossima serie' }));
+        if (s < (it.sets || 1) && st.setRest > 0) B({ set: s, side: 0 }, { kind: 'rest', unit: 's', sec: st.setRest, ph: 'Pausa', cue: 'Respira, poi la prossima serie' });
       }
     });
     return steps;
@@ -137,13 +159,46 @@
     if (!S) return welcome();
     start();
   }
+  /** edited: elenco dei campi cambiati a mano (true = tutto, per compatibilità). */
+  const isEdited = (e, k) => e.edited === true || (Array.isArray(e.edited) && e.edited.includes(k));
+  const EX_FIELDS = ['name', 'group', 'groups2', 'kind', 'def', 'how', 'cues', 'descr', 'pnfDescr', 'pnf'];
+  /** Allinea l’archivio del dispositivo alla versione dell’app: aggiunge esercizi e pagine nuove e aggiorna testi e
+      parametri di quelli che l’utente non ha modificato a mano (flag edited). Le modifiche fatte a mano restano. */
   function migrate() {
+    const old = S.schema || 1;
     S.settings = Object.assign(D.defaultSettings(), S.settings || {});
-    const defs = D.exercisesMap(); for (const id in defs) if (!S.exercises[id]) S.exercises[id] = defs[id];
+    S.exercises = S.exercises || {};
+    if (old < 2) {
+      // 0.1.0 non aveva il flag: considero modificato a mano un esercizio con testi propri o con il nome cambiato.
+      for (const id in S.exercises) {
+        const e = S.exercises[id]; if (e.custom) continue;
+        const L = D.LEGACY_NAMES[id], f = [];
+        if (e.descr) f.push('descr'); if (e.pnfDescr) f.push('pnfDescr'); if (L && e.name !== L) f.push('name');
+        if (f.length) e.edited = f;
+      }
+    }
+    const defs = D.exercisesMap();
+    for (const id in defs) {
+      const cur = S.exercises[id];
+      if (!cur) S.exercises[id] = defs[id];
+      else if (!cur.custom) { for (const k of EX_FIELDS) if (!isEdited(cur, k)) cur[k] = defs[id][k]; }
+    }
+    for (const id in S.exercises) { const e = S.exercises[id]; if (e.pnf && e.pnf.v !== 2) e.pnf = normPnf(e.pnf); }
     S.routines = S.routines || []; S.sessions = S.sessions || [];
+    S.routines.forEach(r => r.items.forEach(it => {
+      if (it.pnf && it.pnf.v !== 2) it.pnf = normPnf(it.pnf);
+      if (!it.mode) { const e = ex(it.exId); it.mode = e && e.kind === 'mob' ? 'reps' : 'time'; }
+    }));
+    S.programs = S.programs || []; if (S.activeProgram === undefined) S.activeProgram = null;
     S.tests = S.tests || { defs: D.TESTS, log: {} };
-    S.theory = S.theory || JSON.parse(JSON.stringify(D.THEORY));
-    for (const t of D.THEORY) if (!S.theory.find(x => x.id === t.id)) S.theory.push(JSON.parse(JSON.stringify(t)));
+    S.theory = S.theory || [];
+    if (old < 2) S.theory.forEach(p => { if (p.body) p.edited = true; });
+    for (const t of D.THEORY) {
+      const cur = S.theory.find(x => x.id === t.id);
+      if (!cur) S.theory.push(JSON.parse(JSON.stringify(t)));
+      else if (!cur.edited) { cur.title = t.title; cur.body = t.body; }
+    }
+    S.schema = 2;
   }
   function start() {
     $('#nav').style.display = '';
@@ -155,7 +210,7 @@
       <p class="muted">Routine a tempo, PNF, libreria e progressi. I dati restano solo su questo dispositivo.</p>
       <div class="stack" style="margin-top:24px">
         <button class="btn primary block" data-act="newUser">Inizia da zero</button>
-        <button class="btn block" data-act="importBackup">Ho un backup: ripristina</button>
+        <button class="btn block" data-act="importBackup">Ho un backup o un programma: importa</button>
       </div></div>`;
   }
   function registerSW() {
@@ -211,42 +266,85 @@
     return Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return isoOf(d); });
   }
   function doneOn(iso) { return S.sessions.some(s => s.date === iso); }
+  /** Stato del programma attivo: blocco e settimana in base alla data di inizio. */
+  function progState() {
+    const p = (S.programs || []).find(x => x.id === S.activeProgram);
+    if (!p || !p.blocks || !p.blocks.length) return null;
+    const days = Math.floor((Date.parse(todayISO()) - Date.parse(p.start || todayISO())) / 864e5);
+    const wk = Math.max(0, Math.floor(days / 7));
+    let acc = 0;
+    for (let b = 0; b < p.blocks.length; b++) {
+      const B = p.blocks[b], last = b === p.blocks.length - 1;
+      if (wk < acc + B.weeks || last) {
+        const d = new Date(p.start || todayISO()); d.setDate(d.getDate() + acc * 7);
+        return { p, b, block: B, week: Math.min(B.weeks, wk - acc + 1), over: wk >= acc + B.weeks, blockStart: isoOf(d),
+          routines: (B.routines || []).map(id => S.routines.find(r => r.id === id)).filter(Boolean) };
+      }
+      acc += B.weeks;
+    }
+    return null;
+  }
   function nextRoutine() {
-    if (!S.routines.length) return null;
-    const last = S.sessions[S.sessions.length - 1];
-    if (!last) return S.routines[0];
-    const i = S.routines.findIndex(r => r.id === last.routineId);
-    return S.routines[(i + 1) % S.routines.length] || S.routines[0];
+    const ps = progState();
+    const pool = ps && ps.routines.length ? ps.routines : S.routines;
+    if (!pool.length) return null;
+    const ids = pool.map(r => r.id);
+    const last = S.sessions.slice().reverse().find(x => ids.includes(x.routineId));
+    if (!last) return pool[0];
+    const i = ids.indexOf(last.routineId);
+    return pool[(i + 1) % pool.length] || pool[0];
+  }
+  function testDue(ps) {
+    if (!ps || ps.week !== 1) return false;
+    const from = new Date(ps.blockStart); from.setDate(from.getDate() - 3); const f = isoOf(from);
+    return !Object.values(S.tests.log || {}).some(l => l.some(m => m.date >= f));
+  }
+  function progCard(ps) {
+    if (!ps) return '';
+    const B = ps.block;
+    return `<div class="prog"><div class="between"><span class="lab">${esc(ps.p.name)}</span><span class="small muted">blocco ${ps.b + 1} di ${ps.p.blocks.length}</span></div>
+      <div class="pname">${esc(B.name || 'Blocco ' + (ps.b + 1))}</div>
+      <div class="pweeks">${Array.from({ length: B.weeks }, (_, k) => `<i class="${k + 1 < ps.week ? 'done' : k + 1 === ps.week ? 'cur' : ''}"></i>`).join('')}<span class="small">settimana ${ps.week} di ${B.weeks}${ps.over ? ' · programma finito' : ''}</span></div>
+      ${testDue(ps) ? `<button class="btn small block" style="margin-top:12px" data-act="goTests">Inizio blocco: fai i test di mobilità</button>` : ''}</div>`;
   }
   function viewHome() {
     if (ui.editing) return viewEditor();
     if (ui.routine) return viewRoutine(S.routines.find(r => r.id === ui.routine));
     const days = weekDays(), today = todayISO(), L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
-    const nx = nextRoutine();
+    const nx = nextRoutine(), ps = progState();
     const max = Math.max(1, ...S.routines.map(routineSec));
+    const inBlock = ps ? ps.routines.map(r => r.id) : [];
+    const ordered = S.routines.slice().sort((a, b) => (inBlock.includes(b.id) - inBlock.includes(a.id)));
     const dateTxt = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' });
     return `<div class="wrap"><div class="between">${brand()}<span class="small muted">${esc(dateTxt)}</span></div>
       <div class="two"><div>
       <div class="lab" style="margin-top:30px;letter-spacing:0;text-transform:none;font-size:13px">Questa settimana</div>
       <div class="week">${days.map(d => `<div class="d ${doneOn(d) ? 'done' : ''} ${d === today ? 'today' : ''}"></div>`).join('')}</div>
       <div class="weekl">${days.map((d, i) => `<span class="${d === today ? 't' : ''}">${L[i]}</span>`).join('')}</div>
+      ${progCard(ps)}
       ${nx ? `<div class="today"><span class="blob"></span><div class="lab">Oggi</div><h2>${esc(nx.name)}</h2>
         <div class="between"><span class="small" style="color:var(--muted-d)">${nx.items.length} posizioni · ${minLabel(routineSec(nx)).replace('′', ' min')}</span>
         <button class="go" data-act="startRoutine" data-id="${nx.id}" aria-label="Inizia ${esc(nx.name)}">${ICON.play.replace('currentColor', '#EFEBE3')}</button></div></div>` : ''}
       </div><div>
       <div class="between" style="margin-top:24px"><span class="small muted">Routine · la barra è la durata</span><button class="btn small ghost" data-act="newRoutine">+ Nuova</button></div>
-      <div class="rlist">${S.routines.length ? S.routines.map(r => {
+      <div class="rlist">${S.routines.length ? ordered.map((r, k) => {
         const sec = routineSec(r);
-        return `<button class="rrow" data-act="openRoutine" data-id="${r.id}">${shp(r.shape)}<div><div class="nm">${esc(r.name)}</div><div class="dur" style="width:${Math.max(6, sec / max * 100)}%"></div></div><span class="mn">${minLabel(sec)}</span></button>`;
+        const head = ps && k === 0 && inBlock.length ? '<div class="lab" style="margin:10px 0 2px">Blocco corrente</div>' : ps && inBlock.length && k === inBlock.length ? '<div class="lab" style="margin:18px 0 2px">Altre routine</div>' : '';
+        return head + `<button class="rrow" data-act="openRoutine" data-id="${r.id}">${shp(r.shape)}<div><div class="nm">${esc(r.name)}</div><div class="dur" style="width:${Math.max(6, sec / max * 100)}%"></div></div><span class="mn">${minLabel(sec)}</span></button>`;
       }).join('') : '<div class="empty">Nessuna routine. Creane una con “+ Nuova”.</div>'}</div>
       <div class="legend">${Object.entries(SHAPES).map(([k, v]) => `<span class="row" style="gap:6px">${shp(k)}${v}</span>`).join('')}</div>
       </div></div></div>`;
   }
+  function pnfLine(p) { return `PNF ${p.cycles}× · relax ${p.relax} resp · contrai ${p.contract}″${p.antag ? ' · antagonista ' + p.antag + '″' : ''}`; }
+  function phaseLine(p) { return p.t === 'pnf' ? (p.label || 'PNF') : p.n + (p.t === 'breath' ? ' resp' : p.t === 'reps' ? '×' : '″') + ' ' + (p.label || '').toLowerCase(); }
   function itemLine(it) {
     const e = ex(it.exId); if (!e) return '';
-    const pnf = itemPnf(it);
-    let t = pnf ? `PNF ${pnf.cycles}× (${pnf.contract}″ contrai · ${pnf.post}″ allunga)` : (e.kind === 'mob' ? (it.reps ? it.reps + ' ripetizioni · ' : '') + it.sec + '″' : it.sec + '″');
-    return t + ' · ' + (it.sets || 1) + (it.sets > 1 ? ' serie' : ' serie') + (it.sides === 2 ? ' · per lato' : '');
+    const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it);
+    let t;
+    if (phases) t = phases.map(p => p.t === 'pnf' && pnf ? pnfLine(pnf) : phaseLine(p)).join(' → ');
+    else if (pnf) t = pnfLine(pnf);
+    else t = mode === 'breath' ? itemReps(it) + ' respiri' : mode === 'reps' ? itemReps(it) + ' ripetizioni' : (it.sec || 30) + '″';
+    return t + ' · ' + (it.sets || 1) + ' serie' + (it.sides === 2 ? ' · per lato' : '');
   }
   function viewRoutine(r) {
     if (!r) { ui.routine = null; return viewHome(); }
@@ -268,24 +366,29 @@
       <div class="chips">${Object.entries(SHAPES).map(([k, v]) => `<button class="chip ${r.shape === k ? 'on' : ''}" data-act="pickShape" data-s="${k}">${shp(k)} ${v}</button>`).join('')}</div>
       <div class="between" style="margin-top:20px"><span class="lab">Posizioni</span><span class="small muted">circa ${minLabel(routineSec(r))}</span></div>
       ${r.items.map((it, i) => {
-        const e = ex(it.exId), pnf = itemPnf(it), mob = e && e.kind === 'mob';
+        const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it);
+        const canPnf = phases ? phases.some(p => p.t === 'pnf') : mode !== 'reps';
         return `<div class="edit-item"><div class="between"><b style="font-weight:500">${pad(i + 1)} · ${esc(exName(it.exId))}</b>
           <div class="row" style="gap:4px"><button class="btn small icon ghost" data-act="mvItem" data-i="${i}" data-d="-1" aria-label="Su">↑</button><button class="btn small icon ghost" data-act="mvItem" data-i="${i}" data-d="1" aria-label="Giù">↓</button><button class="btn small icon ghost" data-act="rmItem" data-i="${i}" aria-label="Rimuovi">${ICON.x}</button></div></div>
-          <div class="nums"><div><small>${pnf ? 'Tenuta (senza PNF)' : mob ? 'Durata (s)' : 'Tenuta (s)'}</small><input type="number" inputmode="numeric" data-it="${i}" data-k="sec" value="${it.sec}"></div>
-          <div><small>Serie</small><input type="number" inputmode="numeric" data-it="${i}" data-k="sets" value="${it.sets}"></div>
+          ${phases ? `<div class="phases">${phases.map((p, j) => `<div class="phr"><span>${esc(p.label || '')}${p.t === 'pnf' ? ' · PNF' : ''}</span>${p.t === 'pnf' ? '' : `<input type="number" inputmode="numeric" data-ph="${i}" data-pj="${j}" value="${p.n}"><small>${p.t === 'breath' ? 'resp' : p.t === 'reps' ? 'rip.' : 's'}</small>`}</div>`).join('')}</div>` : `
+          <div class="nums"><div><small>Conta</small><select data-it="${i}" data-k="mode"><option value="time" ${mode === 'time' ? 'selected' : ''}>secondi</option><option value="breath" ${mode === 'breath' ? 'selected' : ''}>respiri</option><option value="reps" ${mode === 'reps' ? 'selected' : ''}>ripetizioni</option></select></div>
+          <div><small>${pnf ? '(con PNF non serve)' : mode === 'time' ? 'Secondi' : mode === 'breath' ? 'Respiri' : 'Ripetizioni'}</small><input type="number" inputmode="numeric" data-it="${i}" data-k="${mode === 'time' ? 'sec' : 'reps'}" value="${mode === 'time' ? (it.sec || 30) : itemReps(it)}"></div></div>`}
+          <div class="nums"><div><small>Serie</small><input type="number" inputmode="numeric" data-it="${i}" data-k="sets" value="${it.sets}"></div>
           <div><small>Lati</small><select data-it="${i}" data-k="sides"><option value="1" ${it.sides !== 2 ? 'selected' : ''}>uno</option><option value="2" ${it.sides === 2 ? 'selected' : ''}>per lato</option></select></div></div>
-          ${mob ? `<div style="margin-top:8px"><small class="muted" style="font-size:11.5px">Ripetizioni (facoltativo)</small><input type="number" inputmode="numeric" data-it="${i}" data-k="reps" value="${it.reps || ''}"></div>` : ''}
-          ${!mob ? `<label class="tg" style="border:0;padding:10px 0 0"><span>PNF contrai-rilassa</span><input type="checkbox" data-it="${i}" data-k="usePnf" ${it.usePnf ? 'checked' : ''}></label>` : ''}
-          ${pnf ? `<div class="pnfgrid">${[['pre', 'Allunga'], ['contract', 'Contrai'], ['relax', 'Rilascia'], ['post', 'Più a fondo'], ['cycles', 'Cicli']].map(([k, l]) => `<div><small>${l}</small><input type="number" inputmode="numeric" data-pnf="${i}" data-k="${k}" value="${pnf[k]}"></div>`).join('')}</div>` : ''}
+          ${canPnf ? `<label class="tg" style="border:0;padding:10px 0 0"><span>PNF contrai-rilassa</span><input type="checkbox" data-it="${i}" data-k="usePnf" ${it.usePnf ? 'checked' : ''}></label>` : ''}
+          ${pnf ? `<div class="pnfgrid four">${PNF_F.map(([k, l]) => `<div><small>${l}</small><input type="number" inputmode="numeric" data-pnf="${i}" data-k="${k}" value="${pnf[k]}"></div>`).join('')}</div>` : ''}
         </div>`;
       }).join('')}
       <button class="btn block" style="margin-top:14px" data-act="addItem">+ Aggiungi posizione</button>
       ${S.routines.some(x => x.id === r.id) ? '<button class="btn block ghost" style="margin-top:28px;color:var(--red)" data-act="delRoutine">Elimina routine</button>' : ''}
     </div>`;
   }
+  const PNF_F = [['relax', 'Relax (resp)'], ['contract', 'Contrai (s)'], ['antag', 'Antagonista (s)'], ['cycles', 'Cicli']];
   function editItemFromEx(id) {
     const e = ex(id);
-    return { exId: id, sec: e.def.sec, sets: e.def.sets, sides: e.def.sides, usePnf: false, reps: e.kind === 'mob' ? e.def.reps : null };
+    const it = { exId: id, mode: e.kind === 'breath' ? 'breath' : e.kind === 'mob' ? 'reps' : 'time', sec: e.def.sec || 30, sets: e.def.sets, sides: e.def.sides, usePnf: !!e.pnf, reps: e.def.reps || null };
+    if (e.def.phases) it.phases = JSON.parse(JSON.stringify(e.def.phases));
+    return it;
   }
   function pickExercise(onPick) {
     pickExercise.cb = onPick;
@@ -300,7 +403,7 @@
     const r = S.routines.find(x => x.id === id); if (!r) return;
     const steps = buildSteps(r);
     if (!steps.length) return toast('La routine è vuota');
-    unlockAudio();
+    unlockAudio(); breathCSS();
     run = { r, steps, i: 0, end: 0, paused: false, left: 0, startedAt: Date.now(), groups: {}, done: false, last3: -1 };
     if (NAT && S.settings.notify) NAT.notifyPermission();
     keepAwake(true);
@@ -314,15 +417,24 @@
     if (NAT) return NAT.keepAwake(on);
     try { if (on && 'wakeLock' in navigator) navigator.wakeLock.request('screen').then(w => { keepAwake.w = w; }).catch(() => {}); else if (keepAwake.w) { keepAwake.w.release(); keepAwake.w = null; } } catch (e) {}
   }
+  /** Ritmo del cerchio del respiro dalle impostazioni (inspira / espira). */
+  function breathCSS() {
+    const i = Math.max(1, +S.settings.breathIn || 3), o = Math.max(1, +S.settings.breathOut || 3), pc = Math.round(i / (i + o) * 100);
+    let el = document.getElementById('brkf');
+    if (!el) { el = document.createElement('style'); el.id = 'brkf'; document.head.appendChild(el); }
+    el.textContent = `@keyframes respiro2{0%,100%{transform:scale(.62)}${pc}%{transform:scale(1)}}.timer .breath.on{animation:respiro2 ${i + o}s ease-in-out infinite}`;
+  }
   function cueFor(kind) {
     if (kind === 'contract') { vib([120, 80, 120, 80, 120]); beep([660, 660, 660], 0.09); }
+    else if (kind === 'antag') { vib([150, 90, 150]); beep([550, 770], 0.1); }
+    else if (kind === 'deep') { vib([70]); beep([740], 0.07, 0.14); }
     else if (kind === 'relax') { vib([450]); beep([440], 0.35, 0.25); }
     else if (kind === 'prep') { vib([60, 60, 60]); beep([520, 780], 0.12, 0.25); }
     else if (kind === 'rest') { vib([200]); beep([520], 0.2, 0.25); }
     else { vib([220]); beep([880], 0.18); }
   }
   function enterStep(i, silent) {
-    run.i = i; run.last3 = -1;
+    run.i = i; run.last3 = -1; run.lastDeep = 0;
     const s = run.steps[i];
     run.end = Date.now() + s.sec * 1000; run.paused = false;
     if (!silent) cueFor(s.kind);
@@ -335,7 +447,7 @@
     NAT.setRest({ end: run.end, title: n ? n.ph : 'Routine finita', label: n ? exName(n.exId) : run.r.name, enabled: !!S.settings.notify });
   }
   function addGroupTime(s, secs) {
-    if (!(s.kind === 'hold' || s.kind === 'contract' || s.kind === 'relax')) return;
+    if (!(s.kind === 'hold' || s.kind === 'contract' || s.kind === 'relax' || s.kind === 'antag' || s.kind === 'mob')) return;
     const e = ex(s.exId); if (!e) return;
     run.groups[e.group] = (run.groups[e.group] || 0) + secs;
   }
@@ -343,7 +455,12 @@
     if (!run || run.paused || run.done) return;
     const left = (run.end - Date.now()) / 1000;
     const s = run.steps[run.i];
-    if (left <= 3.05 && left > 0 && s.kind !== 'contract') {
+    const every = +S.settings.deepenEvery || 0;
+    if (every > 0 && s.unit === 'resp' && s.kind === 'hold') {
+      const bs = breathSec(), done = Math.floor((s.sec - left) / bs);
+      if (done > 0 && done % every === 0 && done !== run.lastDeep && left > bs * 0.8) { run.lastDeep = done; if (!(NAT && NAT.isBackground())) cueFor('deep'); }
+    }
+    if (left <= 3.05 && left > 0 && s.kind !== 'contract' && s.kind !== 'antag') {
       const k = Math.ceil(left);
       if (k !== run.last3 && k <= 3) { run.last3 = k; if (!(NAT && NAT.isBackground())) beep([1000], 0.05, 0.12); }
     }
@@ -386,16 +503,18 @@
       $('#sSide').innerHTML = s.side === 1 ? ICON.half + 'Lato sinistro' : s.side === 2 ? ICON.halfR + 'Lato destro' : '';
       $('#sSets').innerHTML = (s.sets > 1 ? 'Serie ' : '') + (s.sets > 1 ? Array.from({ length: s.sets }, (_, k) => `<i class="${k + 1 < s.set ? 'done' : k + 1 === s.set ? 'cur' : ''}"></i>`).join('') : '');
       const T = $('#sTimer'); T.className = 'timer ' + s.kind;
-      $('#sBreath').classList.toggle('on', S.settings.breath && s.kind === 'hold' && !run.paused);
+      const br = $('#sBreath');
+      if (paintSession.br !== run.i) { paintSession.br = run.i; br.classList.remove('on'); void br.offsetWidth; }
+      br.classList.toggle('on', S.settings.breath && s.kind === 'hold' && !run.paused);
       $('#sPh').textContent = run.paused ? 'In pausa' : s.ph; $('#sPh').className = 'ph ' + s.kind;
       $('#sCue').textContent = s.cue || '';
-      $('#sOf').textContent = s.kind === 'prep' || s.kind === 'rest' ? 'secondi' : 'di ' + s.sec + ' secondi';
+      $('#sOf').textContent = s.unit === 'resp' ? 'di ' + s.n + (s.n === 1 ? ' respiro' : ' respiri') : s.unit === 'rep' ? 'di ' + s.n + ' ripetizioni' : s.kind === 'prep' || s.kind === 'rest' ? 'secondi' : 'di ' + s.sec + ' secondi';
       $('#sPauseBtn').innerHTML = run.paused ? ICON.resume : ICON.pause;
       $('#sPauseBtn').setAttribute('aria-label', run.paused ? 'Riprendi' : 'Pausa');
       const n = run.steps.slice(run.i + 1).find(x => x.item !== s.item);
       $('#sNext').innerHTML = n ? `<span class="lbl">Poi</span><span>${esc(exName(n.exId))}</span>` : '<span class="lbl">Ultima posizione</span><span></span>';
     }
-    $('#sNum').textContent = Math.ceil(left);
+    $('#sNum').textContent = s.unit === 'resp' ? Math.min(s.n, Math.ceil(left / breathSec())) : s.unit === 'rep' ? Math.min(s.n, Math.ceil(left / repSec())) : Math.ceil(left);
     const a = $('#sArc'); if (a) a.setAttribute('stroke-dashoffset', String(905 * (left / s.sec)));
   }
   function goStep(d) {
@@ -501,42 +620,47 @@
         <div class="mapcard">${figure(S.settings.body === 'f' ? femalize(FRONT) : FRONT, 'DAVANTI')}${figure(S.settings.body === 'f' ? femalize(BACK) : BACK, 'DIETRO')}</div>
       </div><div>
         <div class="ghead"><h2>${esc(GNAME[ui.group])}</h2><span class="small muted">${xs.length === 1 ? '1 esercizio' : xs.length + ' esercizi'}</span></div>
-        ${xs.map(e => `<button class="exrow ${wide && ui.ex === e.id ? 'sel' : ''}" data-act="openEx" data-id="${e.id}">${e.kind === 'mob' ? '<span class="sq"></span>' : '<span class="dot"></span>'}<div><div class="nm">${esc(e.name)}${e.pnf ? '<span class="pnf-tag">PNF</span>' : ''}</div><div class="sub">${esc(e.how || '')}${e.group !== ui.group ? ' · anche ' + esc(GNAME[e.group]) : ''}</div></div><span class="small" style="font-variant-numeric:tabular-nums">${e.kind === 'mob' ? e.def.reps + '×' : e.def.sec + '″'}</span></button>`).join('') || '<div class="empty">Nessun esercizio per questo gruppo.</div>'}
-        <div class="legend"><span class="row" style="gap:6px"><span class="dot"></span>tenuta statica</span><span class="row" style="gap:6px"><span class="sq"></span>mobilità dinamica</span><span class="row" style="gap:6px"><span class="pnf-tag" style="margin:0">PNF</span>possibile</span></div>
+        ${xs.map(e => `<button class="exrow ${wide && ui.ex === e.id ? 'sel' : ''}" data-act="openEx" data-id="${e.id}">${e.kind === 'mob' ? '<span class="sq"></span>' : '<span class="dot"></span>'}<div><div class="nm">${esc(e.name)}${e.pnf ? '<span class="pnf-tag">PNF</span>' : ''}</div><div class="sub">${esc(e.how || '')}${e.group !== ui.group ? ' · anche ' + esc(GNAME[e.group]) : ''}</div></div><span class="small" style="font-variant-numeric:tabular-nums">${exVal(e)}</span></button>`).join('') || '<div class="empty">Nessun esercizio per questo gruppo.</div>'}
+        <div class="legend"><span class="row" style="gap:6px"><span class="dot"></span>tenuta (secondi o respiri)</span><span class="row" style="gap:6px"><span class="sq"></span>mobilità dinamica</span><span class="row" style="gap:6px"><span class="pnf-tag" style="margin:0">PNF</span>possibile</span></div>
         <button class="btn block ghost" style="margin-top:16px" data-act="newEx">+ Nuovo esercizio</button>
         ${wide && ui.ex ? `<div style="margin-top:20px">${exSheet(ui.ex, false)}</div>` : ''}
       </div></div></div>`;
   }
+  const KIND = { hold: 'tenuta a tempo', breath: 'tenuta a respiri', mob: 'mobilità' };
+  function exVal(e) { return e.kind === 'mob' ? e.def.reps + '×' : e.kind === 'breath' ? e.def.reps + ' resp' : e.def.sec + '″'; }
   function exSheet(id, inModal) {
     const e = ex(id); if (!e) return '';
-    const p = e.pnf ? Object.assign({}, D.PNF_DEFAULT, e.pnf) : null;
-    return `<div class="xsheet"><div class="between"><span class="lab">${esc(GNAME[e.group])} · ${e.kind === 'mob' ? 'mobilità' : 'tenuta'}</span>${inModal ? `<button class="xclose" data-act="closeModal" aria-label="Chiudi">${ICON.x}</button>` : ''}</div>
+    const p = e.pnf ? normPnf(e.pnf) : null;
+    const phs = e.def.phases;
+    return `<div class="xsheet"><div class="between"><span class="lab">${esc(GNAME[e.group])} · ${KIND[e.kind] || 'tenuta'}</span>${inModal ? `<button class="xclose" data-act="closeModal" aria-label="Chiudi">${ICON.x}</button>` : ''}</div>
       <h2>${esc(e.name)}</h2>
       <div class="groups-tags"><span class="p">${esc(GNAME[e.group])}</span>${(e.groups2 || []).map(g => `<span>${esc(GNAME[g])}</span>`).join('')}</div>
       <div class="anim-slot" style="margin-top:16px">Animazione della posizione</div>
-      <div class="params"><div><small>${e.kind === 'mob' ? 'Ripetizioni' : 'Tenuta'}</small><b>${e.kind === 'mob' ? e.def.reps + '×' : e.def.sec + '″'}</b></div><div><small>Serie</small><b>${e.def.sets}</b></div><div><small>Lati</small><b>${e.def.sides === 2 ? '2' : '1'}</b></div></div>
+      <div class="params"><div><small>${e.kind === 'mob' ? 'Ripetizioni' : e.kind === 'breath' ? 'Respiri' : 'Tenuta'}</small><b>${exVal(e)}</b></div><div><small>Serie</small><b>${e.def.sets}</b></div><div><small>Lati</small><b>${e.def.sides === 2 ? '2' : '1'}</b></div></div>
+      ${phs ? `<div class="sec"><div class="lab">Fasi</div><ol>${phs.map(x => `<li>${esc(x.t === 'pnf' ? (x.label || 'PNF') + ' · PNF' : phaseLine(x))}</li>`).join('')}</ol></div>` : ''}
       <div class="sec"><div class="lab">Descrizione</div><div class="txt ${e.descr ? '' : 'wait'}">${e.descr ? esc(e.descr) : 'In attesa del tuo testo.'}</div></div>
-      ${p || e.pnfDescr ? `<div class="sec"><div class="lab">PNF</div>${p ? `<div class="txt">Allunga ${p.pre}″ → contrai ${p.contract}″ → rilascia ${p.relax}″ → allunga di più ${p.post}″, per ${p.cycles} cicli.</div>` : ''}<div class="txt ${e.pnfDescr ? '' : 'wait'}">${e.pnfDescr ? esc(e.pnfDescr) : 'In attesa del tuo testo sul PNF.'}</div></div>` : ''}
+      ${p || e.pnfDescr ? `<div class="sec"><div class="lab">PNF</div>${p ? `<div class="txt">Relax ${p.relax} respiri → contrai ${p.contract}″${p.antag ? ' → contrai l’antagonista ' + p.antag + '″' : ''} → relax ${p.relax} respiri più a fondo, per ${p.cycles} ${p.cycles === 1 ? 'ciclo' : 'cicli'}.</div>` : ''}<div class="txt ${e.pnfDescr ? '' : 'wait'}">${e.pnfDescr ? esc(e.pnfDescr) : 'In attesa del tuo testo sul PNF.'}</div></div>` : ''}
       ${e.cues && e.cues.length ? `<div class="sec"><div class="lab">In breve</div><ol>${e.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol></div>` : ''}
       <div class="btns"><button class="btn" style="color:var(--paper)" data-act="editEx" data-id="${e.id}">Modifica testi</button><button class="btn red" data-act="addToRoutine" data-id="${e.id}">Aggiungi a routine</button></div></div>`;
   }
   function exEditor(id) {
     const e = id ? ex(id) : { id: '', name: '', group: ui.group, groups2: [], kind: 'hold', def: { sec: 30, sets: 2, sides: 1, reps: null }, how: '', cues: [], descr: '', pnfDescr: '', pnf: null, custom: true };
-    const p = e.pnf ? Object.assign({}, D.PNF_DEFAULT, e.pnf) : null;
+    const p = e.pnf ? normPnf(e.pnf) : null;
     openModal(`<div class="sheet-head"><h2>${id ? 'Modifica esercizio' : 'Nuovo esercizio'}</h2><button class="xclose" data-act="closeModal" aria-label="Chiudi">${ICON.x}</button></div>
       <input type="hidden" id="xId" value="${esc(e.id)}">
       <label class="f">Nome</label><input type="text" id="xName" value="${esc(e.name)}">
       <div class="grid2"><div><label class="f">Gruppo principale</label><select id="xGroup">${GROUPS.map(g => `<option value="${g.id}" ${g.id === e.group ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>
-      <div><label class="f">Tipo</label><select id="xKind"><option value="hold" ${e.kind !== 'mob' ? 'selected' : ''}>Tenuta statica</option><option value="mob" ${e.kind === 'mob' ? 'selected' : ''}>Mobilità dinamica</option></select></div></div>
+      <div><label class="f">Tipo</label><select id="xKind"><option value="hold" ${e.kind === 'hold' ? 'selected' : ''}>Tenuta a tempo</option><option value="breath" ${e.kind === 'breath' ? 'selected' : ''}>Tenuta a respiri</option><option value="mob" ${e.kind === 'mob' ? 'selected' : ''}>Mobilità a ripetizioni</option></select></div></div>
       <label class="f">Anche questi muscoli</label><div class="chips" id="xG2">${GROUPS.map(g => `<button class="chip ${(e.groups2 || []).includes(g.id) ? 'on' : ''}" data-act="toggleG2" data-g="${g.id}">${esc(g.name)}</button>`).join('')}</div>
-      <div class="grid3"><div><label class="f">${e.kind === 'mob' ? 'Durata (s)' : 'Tenuta (s)'}</label><input type="number" id="xSec" value="${e.def.sec}"></div><div><label class="f">Serie</label><input type="number" id="xSets" value="${e.def.sets}"></div><div><label class="f">Lati</label><select id="xSides"><option value="1" ${e.def.sides !== 2 ? 'selected' : ''}>uno</option><option value="2" ${e.def.sides === 2 ? 'selected' : ''}>per lato</option></select></div></div>
+      <div class="grid3"><div><label class="f">Secondi, respiri o ripetizioni</label><input type="number" id="xSec" value="${e.kind === 'hold' ? e.def.sec : e.def.reps}"></div><div><label class="f">Serie</label><input type="number" id="xSets" value="${e.def.sets}"></div><div><label class="f">Lati</label><select id="xSides"><option value="1" ${e.def.sides !== 2 ? 'selected' : ''}>uno</option><option value="2" ${e.def.sides === 2 ? 'selected' : ''}>per lato</option></select></div></div>
       <label class="f">Riga breve (sotto il nome)</label><input type="text" id="xHow" value="${esc(e.how)}">
       <label class="f">Descrizione</label><textarea id="xDescr" placeholder="Il tuo testo">${esc(e.descr)}</textarea>
       <label class="tg" style="margin-top:8px"><span>PNF contrai-rilassa<small>Sequenza proposta quando aggiungi l’esercizio a una routine</small></span><input type="checkbox" id="xPnf" ${p ? 'checked' : ''}></label>
-      <div class="pnfgrid">${[['pre', 'Allunga'], ['contract', 'Contrai'], ['relax', 'Rilascia'], ['post', 'Più a fondo'], ['cycles', 'Cicli']].map(([k, l]) => `<div><small>${l}</small><input type="number" id="xP_${k}" value="${(p || D.PNF_DEFAULT)[k]}"></div>`).join('')}</div>
+      <div class="pnfgrid four">${PNF_F.map(([k, l]) => `<div><small>${l}</small><input type="number" id="xP_${k}" value="${(p || D.PNF_DEFAULT)[k]}"></div>`).join('')}</div>
       <label class="f">Descrizione del PNF</label><textarea id="xPnfDescr" placeholder="Il tuo testo sul PNF">${esc(e.pnfDescr)}</textarea>
       <label class="f">Indicazioni brevi (una per riga, compaiono durante la seduta)</label><textarea id="xCues" style="min-height:100px">${esc((e.cues || []).join('\n'))}</textarea>
       <button class="btn primary block" style="margin-top:18px" data-act="saveEx">Salva</button>
+      ${id && !e.custom && e.edited ? '<button class="btn block ghost" style="margin-top:10px" data-act="resetEx">Ripristina la versione dell’app</button>' : ''}
       ${id && e.custom ? '<button class="btn block ghost" style="margin-top:10px;color:var(--red)" data-act="delEx">Elimina esercizio</button>' : ''}`);
   }
 
@@ -593,7 +717,7 @@
       if (p) return `<div class="wrap" style="max-width:760px"><button class="btn small ghost" data-act="theoryBack">← Teoria</button>
         <h1 style="font-size:32px;margin-top:20px">${esc(p.title)}</h1>
         <div class="tbody ${p.body ? '' : 'wait'}">${p.body ? esc(p.body) : 'Pagina in attesa del tuo testo. Mandamelo in chat (anche come foto) oppure scrivilo con “Modifica”.'}</div>
-        <button class="btn ghost" style="margin-top:26px" data-act="editTheory" data-id="${p.id}">Modifica</button></div>`;
+        <div class="row" style="margin-top:26px;gap:10px"><button class="btn ghost" data-act="editTheory" data-id="${p.id}">Modifica</button>${p.edited && D.THEORY.some(t => t.id === p.id) ? `<button class="btn ghost" data-act="resetTheory" data-id="${p.id}">Ripristina il testo dell’app</button>` : ''}</div></div>`;
     }
     return `<div class="wrap"><h1 style="font-size:28px">Teoria</h1><p class="muted" style="margin-top:6px">Spiegazioni e principi. Le schede dei singoli esercizi sono nella Libreria.</p>
       <div style="margin-top:14px">${S.theory.map((p, i) => `<button class="tpage" data-act="openTheory" data-id="${p.id}"><span class="k">${pad(i + 1)}</span><span class="nm">${esc(p.title)}</span><span class="small muted">${p.body ? '' : 'da scrivere'}</span></button>`).join('')}</div>
@@ -611,11 +735,19 @@
       <div class="lab" style="margin-top:26px">Seduta</div>
       <div class="grid3"><div><label class="f">Preparazione (s)</label><input type="number" data-setting-num="prep" value="${st.prep}"></div><div><label class="f">Cambio lato (s)</label><input type="number" data-setting-num="switchSec" value="${st.switchSec}"></div><div><label class="f">Pausa tra serie (s)</label><input type="number" data-setting-num="setRest" value="${st.setRest}"></div></div>
       ${tgl('sound', 'Suoni', 'Segnale a ogni cambio di fase e negli ultimi 3 secondi')}
-      ${tgl('vibrate', 'Vibrazione', 'Tre colpi brevi = contrai, uno lungo = rilascia')}
-      ${tgl('breath', 'Cerchio del respiro', 'Si allarga in 4 secondi (inspira) e si stringe in 6 (espira)')}
+      ${tgl('vibrate', 'Vibrazione', 'Tre colpi brevi = contrai, due = antagonista, uno lungo = rilascia, uno breve = più a fondo')}
+      <div class="grid2"><div><label class="f">Inspira (s)</label><input type="number" data-setting-num="breathIn" value="${st.breathIn}"></div><div><label class="f">Espira (s)</label><input type="number" data-setting-num="breathOut" value="${st.breathOut}"></div></div>
+      <div class="grid2"><div><label class="f">Più a fondo ogni (resp)</label><input type="number" data-setting-num="deepenEvery" value="${st.deepenEvery}"></div><div><label class="f">Secondi per ripetizione</label><input type="number" data-setting-num="repSec" value="${st.repSec}"></div></div>
+      ${tgl('breath', 'Cerchio del respiro', 'Dà il ritmo dei respiri: si allarga mentre inspiri e si stringe mentre espiri')}
       ${tgl('wakeLock', 'Schermo sempre acceso durante la seduta')}
       ${NAT ? tgl('notify', 'Avviso a schermo spento', 'Notifica al cambio di fase se blocchi il telefono') : ''}
       <div class="grid2" style="margin-top:12px"><button class="btn small" data-act="testSignal">Prova segnali</button>${NAT ? '<button class="btn small" data-act="testNotify">Prova notifica</button>' : ''}</div>
+      <div class="lab" style="margin-top:26px">Programma</div>
+      ${(S.programs || []).length ? `<label class="f">Programma attivo</label><select data-act-sel="activeProgram"><option value="">Nessuno: solo routine</option>${S.programs.map(p => `<option value="${p.id}" ${p.id === S.activeProgram ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+        ${progState() ? (() => { const ps = progState(); return `<label class="f">Data di inizio</label><input type="date" data-prog-start="${ps.p.id}" value="${esc(ps.p.start)}">
+          <div class="small muted" style="margin-top:8px">${ps.p.blocks.map((b, k) => `${k === ps.b ? '<b>' : ''}${esc(b.name || 'Blocco ' + (k + 1))} · ${b.weeks} settimane${k === ps.b ? '</b>' : ''}`).join('<br>')}</div>
+          <p class="small muted">Per ripetere o saltare un blocco sposta la data di inizio.</p>`; })() : ''}` : '<p class="small muted">Nessun programma. Importa il file del programma che ti è stato mandato.</p>'}
+      <button class="btn block" style="margin-top:10px" data-act="importPack">Importa programma</button>
       <div class="lab" style="margin-top:26px">Dati</div>
       <div class="stack" style="margin-top:10px"><button class="btn block" data-act="exportBackup">Esporta backup</button><button class="btn block" data-act="importBackup">Ripristina backup</button></div>
       <p class="small muted">${NAT ? 'Backup automatico a fine seduta e una volta a settimana in Documenti/Stretching (gli ultimi 8). ' : ''}Per passare i dati tra telefono e tablet: esporta il backup su uno e ripristinalo sull’altro.</p>
@@ -635,10 +767,36 @@
     function dl() { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
   }
   function pickFile(accept) { return new Promise(res => { const i = $('#fileInput'); i.value = ''; i.accept = accept || ''; i.onchange = () => res(i.files[0] || null); i.click(); }); }
+  /** Pacchetto privato (programma, routine, eventuali esercizi e testi): si unisce ai dati senza toccare le modifiche a mano. */
+  function applyPack(d) {
+    for (const id in (d.exercises || {})) {
+      const cur = S.exercises[id], nx = d.exercises[id];
+      if (!cur) S.exercises[id] = Object.assign({ custom: true }, nx);
+      else for (const k in nx) if (!isEdited(cur, k)) cur[k] = nx[k];
+    }
+    (d.routines || []).forEach(r => { const i = S.routines.findIndex(x => x.id === r.id); if (i >= 0) S.routines[i] = r; else S.routines.push(r); });
+    (d.programs || []).forEach(p => {
+      const i = S.programs.findIndex(x => x.id === p.id);
+      if (i >= 0) { p.start = S.programs[i].start || p.start; S.programs[i] = p; } else S.programs.push(Object.assign({ start: todayISO() }, p, { start: p.start || todayISO() }));
+    });
+    if (d.activeProgram) S.activeProgram = d.activeProgram;
+    (d.theory || []).forEach(t => { const cur = S.theory.find(x => x.id === t.id); if (!cur) S.theory.push(t); else if (!cur.edited) Object.assign(cur, t); });
+    migrate();
+  }
+  async function importPack(d0) {
+    let d = d0;
+    if (!d) { const f = await pickFile('application/json,.json'); if (!f) return; try { d = JSON.parse(await f.text()); } catch (e) { return toast('Impossibile leggere il file', 3000); } }
+    if (d.app !== 'stretching-pack') return toast('Non è un file di programma di Stretching', 3000);
+    const n = (d.programs || []).map(p => p.name).join(', ') || (d.routines || []).length + ' routine';
+    if (!(await confirmBox('Importare “' + n + '”? Le routine del programma vengono aggiunte o aggiornate; le tue modifiche agli esercizi restano.', 'Importa'))) return;
+    if (!S) { S = D.emptyState(''); migrate(); }
+    applyPack(d); save(true); ui.tab = 'home'; ui.routine = null; start(); toast('Programma importato');
+  }
   async function importBackup() {
     const f = await pickFile('application/json,.json'); if (!f) return;
     try {
       const d = JSON.parse(await f.text());
+      if (d.app === 'stretching-pack') return importPack(d);
       if (d.app !== 'stretching' || !d.exercises || !d.routines) throw new Error('non è un backup di Stretching');
       delete d.exportedAt; delete d.app; delete d.version;
       if (S && !(await confirmBox('Il backup sostituisce tutti i dati attuali. Continuare?', 'Ripristina'))) return;
@@ -673,6 +831,18 @@
     confirmNo() { const r = confirmRes; confirmRes = null; closeModal(); r && r(false); },
     newUser() { S = D.emptyState(''); save(true); start(); },
     importBackup() { importBackup(); },
+    importPack() { importPack(); },
+    goTests() { ui.tab = 'prog'; renderNav(); render(); window.scrollTo(0, 0); },
+    async resetEx() {
+      const id = $('#xId').value, def = D.exercisesMap()[id]; if (!def) return;
+      if (!(await confirmBox('Tornare alla versione dell’app? I tuoi testi per questo esercizio vengono sostituiti.', 'Ripristina'))) return;
+      S.exercises[id] = Object.assign(def, { anim: S.exercises[id].anim }); save(); closeModal(); render(); toast('Esercizio ripristinato');
+    },
+    async resetTheory(el) {
+      const t = D.THEORY.find(x => x.id === el.dataset.id), p = S.theory.find(x => x.id === el.dataset.id); if (!t || !p) return;
+      if (!(await confirmBox('Tornare al testo dell’app per questa pagina?', 'Ripristina'))) return;
+      p.title = t.title; p.body = t.body; p.edited = false; save(); render();
+    },
     exportBackup() { download('stretching-backup-' + todayISO() + '.json', JSON.stringify(exportData(), null, 1)); },
     openRoutine(el) { ui.routine = el.dataset.id; render(); window.scrollTo(0, 0); },
     backHome() { ui.routine = null; render(); },
@@ -712,16 +882,23 @@
       const id = $('#xId').value || ('x_' + D.uid());
       const old = S.exercises[id] || { custom: true, anim: null };
       const name = $('#xName').value.trim(); if (!name) return toast('Scrivi il nome');
-      const kind = $('#xKind').value, sec = num($('#xSec').value) || 30;
+      const kind = $('#xKind').value, val = num($('#xSec').value) || (kind === 'hold' ? 30 : 10);
       const pnfOn = $('#xPnf').checked;
-      const pnf = pnfOn ? Object.fromEntries(['pre', 'contract', 'relax', 'post', 'cycles'].map(k => [k, num($('#xP_' + k).value) || D.PNF_DEFAULT[k]])) : null;
-      S.exercises[id] = Object.assign({}, old, {
+      const pnf = pnfOn ? Object.assign({ v: 2 }, Object.fromEntries(PNF_F.map(([k]) => { const v = num($('#xP_' + k).value); return [k, v == null ? D.PNF_DEFAULT[k] : v]; }))) : null;
+      const nx = {
         id, name, group: $('#xGroup').value, kind,
         groups2: $$('#xG2 .chip.on').map(b => b.dataset.g).filter(g => g !== $('#xGroup').value),
-        def: { sec, sets: num($('#xSets').value) || 1, sides: +$('#xSides').value, reps: kind === 'mob' ? sec : null },
+        def: Object.assign({}, old.def || {}, { sec: kind === 'hold' ? val : ((old.def && old.def.sec) || 0), sets: num($('#xSets').value) || 1, sides: +$('#xSides').value, reps: kind === 'hold' ? null : val }),
         how: $('#xHow').value.trim(), descr: $('#xDescr').value.trim(), pnfDescr: $('#xPnfDescr').value.trim(), pnf,
         cues: $('#xCues').value.split('\n').map(s => s.trim()).filter(Boolean)
-      });
+      };
+      if (!old.custom) {
+        const norm = (k, v) => k === 'groups2' ? (v || []).slice().sort() : k === 'pnf' ? normPnf(v) : v;
+        const changed = EX_FIELDS.filter(k => JSON.stringify(norm(k, nx[k])) !== JSON.stringify(norm(k, old[k])));
+        if (old.edited === true) nx.edited = true;
+        else { const f = Array.from(new Set([].concat(old.edited || [], changed))); nx.edited = f.length ? f : false; }
+      }
+      S.exercises[id] = Object.assign({}, old, nx);
       save(); closeModal(); ui.group = S.exercises[id].group; ui.ex = id; render(); toast('Esercizio salvato');
     },
     async delEx() {
@@ -757,7 +934,7 @@
     theoryBack() { ui.theory = null; render(); },
     editTheory(el) {
       const p = S.theory.find(x => x.id === el.dataset.id);
-      promptBox('Modifica pagina', [{ k: 't', label: 'Titolo', v: p.title }, { k: 'b', label: 'Testo', area: true, h: 320, v: p.body }], v => { p.title = v.t || p.title; p.body = v.b; save(); closeModal(); render(); });
+      promptBox('Modifica pagina', [{ k: 't', label: 'Titolo', v: p.title }, { k: 'b', label: 'Testo', area: true, h: 320, v: p.body }], v => { p.title = v.t || p.title; p.body = v.b; p.edited = true; save(); closeModal(); render(); });
     },
     newTheory() {
       promptBox('Nuova pagina', [{ k: 't', label: 'Titolo' }, { k: 'b', label: 'Testo', area: true, h: 320 }], v => { if (!v.t) return toast('Scrivi il titolo'); S.theory.push({ id: 'p_' + D.uid(), title: v.t, body: v.b }); save(); closeModal(); render(); });
@@ -775,9 +952,11 @@
       const it = r.items[+el.dataset.it], k = el.dataset.k; if (!it) return;
       if (k === 'usePnf') it.usePnf = el.checked;
       else if (k === 'sides') it.sides = +el.value;
-      else { const v = num(el.value); it[k] = k === 'reps' ? v : Math.max(1, v || 1); }
+      else if (k === 'mode') it.mode = el.value;
+      else { const v = num(el.value); it[k] = Math.max(1, v || 1); }
     });
-    $$('[data-pnf]').forEach(el => { const it = r.items[+el.dataset.pnf]; if (!it) return; it.pnf = it.pnf || {}; const v = num(el.value); if (v) it.pnf[el.dataset.k] = v; });
+    $$('[data-ph]').forEach(el => { const it = r.items[+el.dataset.ph]; if (!it || !it.phases) return; const v = num(el.value); if (v) it.phases[+el.dataset.pj].n = v; });
+    $$('[data-pnf]').forEach(el => { const it = r.items[+el.dataset.pnf]; if (!it) return; it.pnf = Object.assign({}, itemPnf(Object.assign({}, it, { usePnf: true })), it.pnf || {}, { v: 2 }); const v = num(el.value); if (v != null) it.pnf[el.dataset.k] = el.dataset.k === 'antag' ? Math.max(0, v) : Math.max(1, v); });
   }
 
   document.addEventListener('click', ev => {
@@ -795,6 +974,8 @@
       return save();
     }
     if (el.dataset.settingSel) { S.settings[el.dataset.settingSel] = el.value; return save(); }
+    if (el.dataset.actSel === 'activeProgram') { S.activeProgram = el.value || null; save(); return render(); }
+    if (el.dataset.progStart) { const p = S.programs.find(x => x.id === el.dataset.progStart); if (p && el.value) { p.start = el.value; save(); render(); } return; }
     if (el.dataset.settingNum) { const v = num(el.value); S.settings[el.dataset.settingNum] = v == null ? 0 : Math.max(0, v); return save(); }
     if (el.dataset.settingText) { S.settings[el.dataset.settingText] = el.value.trim(); return save(); }
   });

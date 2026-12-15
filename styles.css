@@ -259,3 +259,22 @@ body.in-session #toast { bottom: 30px; }
 @media (min-width: 760px) and (orientation: landscape) {
   .timer { width: min(360px, 44vh); }
 }
+
+/* 0.2.0: programma a blocchi, fasi, respiri, antagonista */
+.prog { border: 1.5px solid var(--ink); padding: 16px; margin-top: 24px; }
+.prog .pname { font-size: 22px; font-weight: 500; margin-top: 6px; }
+.pweeks { display: flex; align-items: center; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.pweeks i { width: 16px; height: 16px; background: var(--paper2); display: inline-block; }
+.pweeks i.done { background: var(--moss); }
+.pweeks i.cur { background: var(--red); }
+.pweeks span { margin-left: 6px; color: var(--muted); }
+.edit-item .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pnfgrid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.phases { margin-top: 8px; }
+.phr { display: grid; grid-template-columns: 1fr 78px 34px; gap: 8px; align-items: center; padding: 4px 0; font-size: 14px; }
+.phr input { min-height: 40px; }
+.phr small { color: var(--muted); font-size: 12px; }
+.timer.antag .breath { background: var(--red); transform: scale(.86); animation: spinta 1s ease-in-out infinite; }
+.timer.mob .breath { background: transparent; border: 3px solid var(--moss); border-radius: 0; transform: scale(.62); animation: none; }
+.phase .ph.antag { color: var(--red); }
+.phase .ph.mob { color: var(--moss-l); }

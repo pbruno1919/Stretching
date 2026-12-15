@@ -1,6 +1,7 @@
 /* Stretching — dati di partenza: gruppi muscolari, libreria esercizi, test di mobilità, pagine di teoria.
    Le descrizioni (descr) e i testi PNF (pnfDescr) arrivano da Bruno: per ora sono vuoti.
-   Niente dati personali qui: questo file è pubblico. */
+   Niente dati personali qui: questo file è pubblico. Programmi e routine personali si caricano
+   sul dispositivo con un pacchetto privato (Altro → Importa programma). */
 (function () {
   'use strict';
 
@@ -20,72 +21,243 @@
     { id: 'polpacci', name: 'Polpacci' }
   ];
 
-  // Parametri PNF di partenza (contrai-rilassa): si cambiano per esercizio e in ogni routine.
-  const PNF_DEFAULT = { pre: 20, contract: 6, relax: 3, post: 20, cycles: 3 };
+  /* PNF (versione 2): relax in allungamento per N respiri → contrazione a tempo →
+     contrazione dell’antagonista a tempo (0 = no) → di nuovo relax più a fondo; ripetuto per i cicli. */
+  const PNF_DEFAULT = { v: 2, relax: 6, contract: 10, antag: 0, cycles: 2 };
+  const P2 = (relax, contract, antag, cycles) => ({ pnf: { v: 2, relax, contract, antag, cycles } });
 
+  /* kind: 'hold' = tenuta a tempo, 'breath' = tenuta a respiri, 'mob' = mobilità a ripetizioni.
+     def.phases (facoltativo): sequenza di fasi { t: 'breath'|'reps'|'time'|'pnf', n, label }. */
   function ex(id, name, group, kind, sec, sets, sides, how, cues, opts) {
     return Object.assign({
-      id, name, group, groups2: [], kind,            // kind: 'hold' (tenuta) | 'mob' (mobilità dinamica)
+      id, name, group, groups2: [], kind,
       def: { sec, sets, sides, reps: kind === 'mob' ? sec : null },
       how, cues, descr: '', pnfDescr: '', pnf: null, anim: null, custom: false
     }, opts || {});
   }
-  const PNF = { pnf: Object.assign({}, PNF_DEFAULT) };
+  function br(id, name, group, breaths, sets, sides, how, cues, opts) {
+    const e = ex(id, name, group, 'breath', 0, sets, sides, how, cues, opts);
+    e.def.reps = breaths; e.def.sec = 0;
+    return e;
+  }
+  function mob(id, name, group, reps, sets, sides, how, cues, opts) {
+    const e = ex(id, name, group, 'mob', reps * 3, sets, sides, how, cues, opts);
+    e.def.reps = reps;
+    return e;
+  }
+  const ph = (t, n, label) => ({ t, n, label });
+  function comp(id, name, group, kind, sets, sides, how, cues, phases, opts) {
+    const e = kind === 'mob' ? mob(id, name, group, 10, sets, sides, how, cues, opts) : br(id, name, group, 10, sets, sides, how, cues, opts);
+    e.def.phases = phases;
+    return e;
+  }
 
   const EXERCISES = [
+    // ---------------------------------------------------------------- collo
     ex('collo_incl', 'Inclinazione laterale del collo', 'collo', 'hold', 30, 2, 2, 'orecchio verso la spalla, mano che accompagna',
       ['Spalla opposta bassa, come se tenessi una borsa.', 'La mano appoggiata sulla testa, non tira.', 'Respira lento nel lato che si apre.']),
     ex('collo_rot', 'Rotazioni lente del capo', 'collo', 'mob', 30, 1, 1, 'semicerchi davanti, mai indietro',
       ['Mento verso lo sterno.', 'Porta l’orecchio verso una spalla e poi verso l’altra.', 'Movimento lento e continuo.']),
-    ex('petto_porta', 'Allungamento al telaio della porta', 'petto', 'hold', 45, 3, 2, 'avambraccio sul telaio, passo avanti',
-      ['Gomito all’altezza della spalla.', 'Fai un passo avanti finché senti il petto aprirsi.', 'Scapola giù e indietro, niente spalla in avanti.'], Object.assign({ groups2: ['spalle'] }, PNF)),
+
+    // ---------------------------------------------------------------- petto
+    br('petto_porta', 'Pettorale tra due stipiti', 'petto', 10, 2, 1, 'avambracci sugli stipiti, passo avanti',
+      ['Gomiti all’altezza delle spalle o poco sopra.', 'Porta il petto oltre la porta, scapole basse.', 'Costole giù: non inarcare la schiena.'], Object.assign({ groups2: ['spalle'] }, P2(10, 12, 0, 2))),
     ex('petto_mani', 'Mani intrecciate dietro la schiena', 'petto', 'hold', 30, 2, 1, 'braccia tese, petto in alto',
       ['Intreccia le dita dietro di te.', 'Solleva le mani e apri il petto.', 'Sguardo avanti, collo lungo.'], { groups2: ['spalle'] }),
+    br('petto_45', 'Pettorale con braccio a 45°', 'petto', 20, 1, 2, 'palmo al muro o a terra, braccio obliquo in alto',
+      ['Braccio teso a 45° sopra la spalla.', 'Ruota piano il busto dalla parte opposta.', 'Ogni 5 respiri ruota un po’ di più.'], { groups2: ['spalle'] }),
+    br('petto_anello', 'Pettorale all’anello', 'petto', 20, 1, 2, 'una mano all’anello, busto che si allontana',
+      ['Anello all’altezza della spalla, braccio teso dietro.', 'Fai un passo avanti e ruota il busto in fuori.', 'Spalla bassa, lontana dall’orecchio.'], { groups2: ['spalle', 'braccia'] }),
+    br('petto_anelli', 'Pettorale agli anelli', 'petto', 20, 2, 1, 'appoggio agli anelli, scendi tra le braccia',
+      ['Anelli bassi, piedi a terra come supporto.', 'Lascia scendere il petto tra le mani.', 'Scarica peso sui piedi se tira troppo sulle spalle.'], { groups2: ['spalle'] }),
+
+    // ---------------------------------------------------------------- spalle
     ex('spalle_cross', 'Braccio incrociato al petto', 'spalle', 'hold', 30, 2, 2, 'l’altra mano spinge sopra il gomito',
       ['Braccio teso all’altezza del petto.', 'Spingi sopra il gomito, non sull’articolazione.', 'Spalla lontana dall’orecchio.']),
     ex('spalle_ago', 'Infila l’ago', 'spalle', 'mob', 8, 2, 2, 'a quattro zampe, braccio sotto il corpo',
       ['Parti a quattro zampe.', 'Infila un braccio sotto il petto e appoggia la spalla.', 'Torna su aprendo il braccio verso il soffitto.'], { groups2: ['dorsali'] }),
+    br('spalle_panca', 'Flessione spalle con panca sotto la schiena', 'spalle', 20, 3, 1, 'supino sulla panca, braccia oltre la testa',
+      ['Panca sotto le scapole, bacino basso.', 'Braccia oltre la testa, lascia scendere i gomiti.', 'Costole giù: l’allungamento è nelle spalle, non nella schiena.'], { groups2: ['dorsali', 'petto'] }),
+    br('spalle_flex_tese', 'Flessione spalle a braccia tese', 'spalle', 10, 2, 1, 'mani alla spalliera, busto che scende',
+      ['Mani a un appoggio all’altezza del bacino.', 'Gambe sotto le anche, busto parallelo a terra.', 'Lascia scendere il petto tra le braccia.'], Object.assign({ groups2: ['dorsali'] }, P2(8, 12, 0, 1))),
+    br('spalle_flex_flesse', 'Flessione spalle a braccia flesse', 'spalle', 10, 2, 1, 'gomiti su un appoggio, mani dietro la testa',
+      ['Gomiti sulla panca, mani che si toccano dietro la nuca.', 'Bacino indietro sopra le ginocchia.', 'Lascia scendere il petto verso terra.'], Object.assign({ groups2: ['braccia', 'dorsali'] }, P2(8, 12, 0, 1))),
+    br('spalle_est', 'Estensione spalle a braccia tese', 'spalle', 10, 2, 1, 'mani dietro alla spalliera, scendi',
+      ['Spalle alla spalliera, mani dietro in presa.', 'Scendi piegando le gambe, braccia tese.', 'Petto aperto, spalle lontane dalle orecchie.'], Object.assign({ groups2: ['petto', 'braccia'] }, P2(10, 12, 0, 2))),
+    comp('spalle_est_attiva', 'Estensione spalle attiva col bastone', 'spalle', 'mob', 2, 1, 'bastone in presa supina dietro di te',
+      ['Busto dritto, braccia tese dietro.', 'Solleva il bastone senza piegarti in avanti.', 'Nessuno slancio: sali con il controllo.'],
+      [ph('reps', 10, 'Solleva il bastone il più in alto possibile'), ph('time', 10, 'Tieni in alto')], { groups2: ['petto'] }),
+
+    // ---------------------------------------------------------------- braccia
     ex('braccia_tri', 'Tricipite dietro la testa', 'braccia', 'hold', 30, 2, 2, 'gomito in alto, mano tra le scapole',
       ['Porta la mano tra le scapole.', 'L’altra mano spinge il gomito indietro.', 'Costole giù, non inarcare.']),
     ex('braccia_polso', 'Flessori del polso al muro', 'braccia', 'hold', 30, 2, 2, 'palmo sul muro, dita in basso',
       ['Palmo contro il muro, dita verso il pavimento.', 'Gomito disteso.', 'Avvicina la spalla al muro poco alla volta.']),
+
+    // ---------------------------------------------------------------- dorsali
     ex('dorsali_hang', 'Sospensione alla sbarra', 'dorsali', 'hold', 30, 3, 1, 'appeso a braccia tese, corpo rilassato',
       ['Presa alla larghezza delle spalle.', 'Lascia scendere il peso del corpo.', 'Respira nelle costole.']),
     ex('dorsali_bimbo', 'Posizione del bambino laterale', 'dorsali', 'hold', 45, 2, 2, 'mani spostate da un lato',
       ['Glutei sui talloni, braccia avanti.', 'Sposta le mani verso un lato.', 'Senti allungarsi il fianco opposto.']),
+    br('dorsali_lato', 'Dorsale alla spalliera di lato', 'dorsali', 20, 1, 2, 'mano alta alla spalliera, bacino che esce di lato',
+      ['Fianco verso la spalliera, mano in alto.', 'Spingi il bacino lontano dalla spalliera.', 'Ogni 5 respiri allontana un po’ di più il bacino.'], { groups2: ['spalle'] }),
+    br('dorsali_torsione', 'Dorsale alla spalliera in torsione', 'dorsali', 20, 1, 2, 'mano alla spalliera, busto che ruota sotto il braccio',
+      ['Afferra la spalliera con un braccio teso.', 'Ruota il busto e lascia cadere il bacino indietro.', 'Senti il dorsale dalla scapola al fianco.'], { groups2: ['spalle'] }),
+    br('dorsali_side', 'Side bend alla spalliera', 'dorsali', 20, 3, 2, 'in piedi di lato, braccio sopra la testa',
+      ['Piedi vicini alla spalliera, mano alta.', 'Piegati di lato come un arco.', 'Bacino in fuori, costole che si aprono.'], { groups2: ['lombari', 'addome'] }),
+
+    // ---------------------------------------------------------------- schiena bassa
     ex('lombari_gatto', 'Gatto e mucca', 'lombari', 'mob', 10, 2, 1, 'a quattro zampe, inarca e arrotonda',
       ['Inspira: pancia giù, sguardo in avanti.', 'Espira: arrotonda la schiena vertebra per vertebra.', 'Movimento lento, segui il respiro.']),
     ex('lombari_ginocchia', 'Ginocchia al petto', 'lombari', 'hold', 45, 2, 1, 'supino, abbraccia le ginocchia',
       ['Sdraiato sulla schiena.', 'Porta le ginocchia al petto.', 'Lascia che il bacino si stacchi appena da terra.'], { groups2: ['glutei'] }),
-    ex('addome_cobra', 'Cobra', 'addome', 'hold', 30, 2, 1, 'prono, spingi il petto in alto',
-      ['Mani sotto le spalle.', 'Spingi il petto in alto, bacino a terra.', 'Glutei morbidi.'], { groups2: ['anca'] }),
+
+    // ---------------------------------------------------------------- addome e colonna (ponti)
+    br('addome_cobra', 'Cobra', 'addome', 20, 3, 1, 'prono, spingi il petto in alto',
+      ['Mani sotto le spalle.', 'Spingi il petto in alto, bacino a terra.', 'Ogni 5 respiri allunga un po’ di più le braccia.'], { groups2: ['anca', 'lombari'] }),
+    br('ponte_corto', 'Ponte corto', 'addome', 20, 3, 1, 'supino, bacino in alto, spalle a terra',
+      ['Piedi vicini ai glutei.', 'Spingi il bacino verso il soffitto.', 'Ginocchia parallele, non aprirle.'], { groups2: ['anca', 'quadricipiti'] }),
+    br('ponte_basso', 'Ponte basso', 'addome', 20, 2, 1, 'testa a terra, mani accanto alle orecchie',
+      ['Dal ponte corto porta le mani accanto alla testa.', 'Solleva il bacino e appoggia la sommità del capo.', 'Spingi il petto verso il muro dietro di te.'], { groups2: ['spalle', 'anca'] }),
+    br('ponte_medio', 'Ponte medio', 'addome', 20, 2, 1, 'braccia tese a metà, testa sollevata',
+      ['Spingi con le mani fino a staccare la testa.', 'Gomiti verso l’interno.', 'Ogni 5 respiri porta le spalle sopra i polsi.'], { groups2: ['spalle', 'anca'] }),
+    br('ponte_alto', 'Ponte alto', 'addome', 15, 3, 1, 'braccia tese, il più alto possibile',
+      ['Braccia e gambe tese il più possibile.', 'Spalle sopra le mani.', 'Fermati prima di comprimere la zona lombare.'], { groups2: ['spalle', 'anca', 'lombari'] }),
+    comp('ponte_rialzo', 'Ponte con piedi su rialzo', 'addome', 'breath', 2, 1, 'piedi su una panca, spinte che aprono le spalle',
+      ['Piedi su un rialzo stabile.', 'Spingi con le gambe per portare il petto oltre le mani.', 'Spalle aperte, gomiti tesi.'],
+      [ph('breath', 5, 'In posizione'), ph('reps', 10, 'Spinte dinamiche con le gambe'), ph('breath', 5, 'Respiri finali in fondo')], { groups2: ['spalle', 'anca'] }),
+
+    // ---------------------------------------------------------------- flessori dell’anca
     ex('anca_affondo', 'Affondo del flessore dell’anca', 'anca', 'hold', 45, 3, 2, 'ginocchio a terra, bacino in avanti',
-      ['Ginocchio dietro appoggiato su un tappetino.', 'Stringi il gluteo della gamba dietro.', 'Porta il bacino avanti senza inarcare.'], Object.assign({ groups2: ['quadricipiti'] }, PNF)),
-    ex('anca_couch', 'Couch stretch', 'anca', 'hold', 60, 2, 2, 'collo del piede sul divano o al muro',
-      ['Ginocchio vicino al muro, piede in alto.', 'Busto dritto, gluteo contratto.', 'Sali col busto solo se il bacino resta neutro.'], { groups2: ['quadricipiti'] }),
+      ['Ginocchio dietro appoggiato su un tappetino.', 'Stringi il gluteo della gamba dietro.', 'Porta il bacino avanti senza inarcare.'], Object.assign({ groups2: ['quadricipiti'] }, P2(6, 10, 0, 2))),
+    br('anca_couch', 'Ileopsoas a muro', 'anca', 10, 1, 2, 'ginocchio contro il muro, busto eretto',
+      ['Ginocchio vicino al muro, collo del piede in appoggio.', 'Bacino in retroversione, gluteo contratto.', 'Sali col busto solo se il bacino resta neutro.'], Object.assign({ groups2: ['quadricipiti'] }, P2(10, 15, 0, 3))),
+    br('anca_band', 'Ileopsoas a muro con loop band', 'anca', 10, 1, 2, 'come a muro, elastico che tira il bacino avanti',
+      ['Elastico attorno alla piega dell’anca, fissato davanti.', 'Lascia che l’elastico porti avanti il bacino.', 'Busto eretto, gluteo attivo.'], Object.assign({ groups2: ['quadricipiti'] }, P2(10, 15, 0, 3))),
+    comp('anca_affondo_peso', 'Ileopsoas in affondo con peso', 'anca', 'mob', 2, 2, 'affondo profondo, peso tenuto davanti',
+      ['Ginocchio dietro a terra, peso in mano.', 'Scendi lentamente portando il bacino avanti e giù.', 'Fermati 2″ in basso a ogni ripetizione.'],
+      [ph('reps', 6, 'Discesa lenta, 2″ fermo in basso'), ph('breath', 5, 'Resta nel punto più basso')], { groups2: ['quadricipiti'] }),
+    br('anca_sagittale', 'Spaccata sagittale con supporti', 'anca', 20, 2, 2, 'blocchi sotto il bacino e ai lati',
+      ['Blocchi sotto il bacino all’altezza che serve.', 'Bacino frontale, gamba dietro in linea.', 'Ogni 5 respiri togli un po’ di peso dalle mani.'], { groups2: ['femorali', 'quadricipiti'] }),
+
+    // ---------------------------------------------------------------- quadricipiti
     ex('quad_piedi', 'Quadricipite in piedi', 'quadricipiti', 'hold', 30, 2, 2, 'tallone al gluteo, ginocchia unite',
       ['Tieniti a un appoggio.', 'Porta il tallone al gluteo.', 'Ginocchia vicine e bacino leggermente in avanti.']),
+    br('quad_muro', 'Quadricipite a muro', 'quadricipiti', 10, 1, 2, 'ginocchio al muro, busto in avanti',
+      ['Ginocchio contro il muro, piede in alto.', 'Busto inclinato avanti, mani a terra.', 'Avvicina il tallone al gluteo senza ruotare il bacino.'], Object.assign({ groups2: ['anca'] }, P2(10, 15, 0, 2))),
+
+    // ---------------------------------------------------------------- adduttori
     ex('add_farfalla', 'Farfalla', 'adduttori', 'hold', 45, 2, 1, 'seduto, piante dei piedi unite',
-      ['Piante dei piedi unite, talloni vicini.', 'Schiena lunga.', 'Lascia scendere le ginocchia, non spingerle.'], PNF),
+      ['Piante dei piedi unite, talloni vicini.', 'Schiena lunga.', 'Lascia scendere le ginocchia, non spingerle.'], P2(6, 10, 0, 2)),
     ex('add_rana', 'Rana', 'adduttori', 'hold', 60, 2, 1, 'a quattro zampe, ginocchia larghe',
       ['Ginocchia larghe, caviglie in linea con le ginocchia.', 'Spingi il bacino indietro piano.', 'Appoggiati sugli avambracci.']),
     ex('add_cosacco', 'Squat del cosacco', 'adduttori', 'mob', 6, 2, 2, 'peso su un lato, l’altra gamba tesa',
       ['Gambe larghe.', 'Scendi su un lato, l’altra gamba tesa con la punta in su.', 'Passa al lato opposto senza alzarti del tutto.']),
+    br('fem_pancake', 'Pancake seduto', 'adduttori', 20, 2, 1, 'seduto a gambe larghe, busto avanti a schiena lunga',
+      ['Gambe larghe, rotule verso l’alto.', 'Scendi in avanti portando l’ombelico verso terra.', 'Piega dalle anche, non arrotondare la schiena.'], Object.assign({ groups2: ['femorali'] }, P2(10, 15, 0, 2))),
+    br('add_taylor', 'Taylor pose', 'adduttori', 10, 1, 1, 'seduto, piante unite lontane, busto avanti',
+      ['Piante dei piedi unite, più lontane della farfalla.', 'Busto avanti dalle anche.', 'Ginocchia libere di scendere.'], Object.assign({ groups2: ['glutei'] }, P2(10, 15, 0, 3))),
+    br('add_diamond', 'Diamond pose', 'adduttori', 10, 1, 1, 'piedi uniti lontani, gambe a rombo',
+      ['Piedi uniti lontano da te, le gambe formano un rombo.', 'Petto verso i piedi.', 'Lascia pesare il busto, senza tirare con le mani.'], Object.assign({ groups2: ['glutei', 'lombari'] }, P2(10, 15, 0, 3))),
+    br('add_frog_sup', 'Frog supino con peso', 'adduttori', 10, 1, 1, 'supino, piante unite, peso sulle ginocchia',
+      ['Supino, piante unite e ginocchia aperte.', 'Un peso leggero su ogni ginocchio.', 'Contrazione dell’antagonista: apri attivamente le ginocchia.'], P2(10, 15, 10, 3)),
+    br('add_frog_prono', 'Frog prono a una gamba', 'adduttori', 6, 1, 2, 'prono, una gamba piegata a 90° di lato',
+      ['Prono, una gamba di lato con il ginocchio a 90°.', 'Bacino che scende verso terra.', 'Antagonista: spingi il ginocchio verso l’alto e in fuori.'], P2(6, 10, 10, 2)),
+    mob('add_frog_rolls', 'Frog rolls', 'adduttori', 20, 1, 1, 'dalla rana, rotola avanti e indietro',
+      ['Parti in rana sugli avambracci.', 'Rotola il bacino avanti e indietro.', 'Unisci i piedi tra loro alla fine e passa in diamond.']),
+    br('add_spaccata_muro', 'Spaccata frontale seduta al muro', 'adduttori', 10, 2, 1, 'glutei al muro, gambe aperte verso l’alto',
+      ['Seduto con la schiena al muro, gambe larghe.', 'Lascia scendere le gambe di lato.', 'Antagonista: apri attivamente le gambe.'], Object.assign({ groups2: ['femorali'] }, P2(10, 15, 10, 2))),
+    br('add_half_pancake', 'Half pancake', 'adduttori', 20, 2, 2, 'una gamba piegata, l’altra tesa di lato',
+      ['Una gamba piegata dentro, l’altra tesa lateralmente.', 'Esplora angoli diversi: avanti, al centro, verso la gamba tesa.', 'Ogni 5 respiri scendi un po’ di più.'], { groups2: ['femorali'] }),
+    comp('add_standing_pancake', 'Standing pancake', 'adduttori', 'mob', 2, 1, 'in piedi a gambe larghe, busto giù',
+      ['Gambe larghe, ginocchia tese.', 'Passa da destra a sinistra esplorando tutti i gradi.', 'Un peso in mano aiuta a scendere.'],
+      [ph('reps', 10, 'Passaggi da destra a sinistra'), ph('breath', 5, 'Raccolto al centro, petto verso terra')], { groups2: ['femorali'] }),
+    br('add_box_split', 'Box split con supporti', 'adduttori', 10, 2, 1, 'spaccata frontale con blocchi sotto il bacino',
+      ['Busto perpendicolare, blocchi sotto il bacino o il petto.', 'Ginocchia rivolte in alto.', 'Scarica peso sui supporti, non sulle ginocchia.'], Object.assign({ groups2: ['anca'] }, P2(10, 15, 0, 1))),
+    br('add_lateral_pancake', 'Lateral pancake', 'adduttori', 10, 2, 2, 'gambe larghe, busto verso una gamba',
+      ['Gambe larghe e tese.', 'Porta il busto lungo verso una gamba.', 'Ogni 5 respiri scendi un po’ di più.'], { groups2: ['femorali', 'dorsali'] }),
+    comp('add_cosacco_basso', 'Cossack basso con peso davanti', 'adduttori', 'breath', 2, 2, 'in basso su una gamba, peso tenuto avanti',
+      ['Scendi sul lato, l’altra gamba tesa.', 'Il peso davanti ti aiuta a restare in basso.', 'Tallone della gamba piegata a terra.'],
+      [ph('breath', 6, 'In posizione bassa'), ph('reps', 10, 'Torsioni verso la gamba tesa'), ph('reps', 10, 'Piccole pulsazioni e cambio')], { groups2: ['glutei', 'femorali'] }),
+    comp('add_sumo', 'Sumo squat con rotazioni', 'adduttori', 'breath', 1, 1, 'squat largo, gomiti che spingono le ginocchia',
+      ['Piedi larghi e punte in fuori.', 'Gomiti dentro le ginocchia, spingi in fuori.', 'Talloni sempre a terra.'],
+      [ph('breath', 10, 'In basso, gomiti che aprono le ginocchia'), ph('reps', 10, 'Rotazioni del busto sulle gambe'), ph('breath', 5, 'Respiri finali in basso')], { groups2: ['glutei', 'anca'] }),
+    comp('add_squat_drill', 'Squat drill: ginocchia fuori e rotazioni', 'adduttori', 'mob', 1, 1, 'in squat profondo, ginocchia che si aprono',
+      ['Squat profondo, talloni a terra.', 'Porta un ginocchio alla volta verso l’esterno.', 'Nelle rotazioni gira su entrambi i piedi.'],
+      [ph('reps', 10, 'Ginocchia fuori, alternate'), ph('time', 10, 'Isometria: ginocchia fuori'), ph('reps', 10, 'Rotazioni in squat')], { groups2: ['anca', 'glutei'] }),
+
+    // ---------------------------------------------------------------- glutei
     ex('glutei_piccione', 'Piccione', 'glutei', 'hold', 60, 2, 2, 'gamba avanti piegata, l’altra dietro',
       ['Tibia avanti, il più possibile perpendicolare.', 'Gamba dietro distesa.', 'Scendi col busto sulla gamba avanti.'], { groups2: ['anca'] }),
-    ex('glutei_quattro', 'Figura quattro supina', 'glutei', 'hold', 45, 2, 2, 'caviglia sul ginocchio, tira a te',
-      ['Sdraiato, caviglia sul ginocchio opposto.', 'Abbraccia la coscia di sotto e tirala a te.', 'Spalle e testa a terra.']),
+    br('glutei_quattro', 'Glutei e piriformi supino', 'glutei', 10, 1, 2, 'caviglia sul ginocchio, tira a te',
+      ['Sdraiato, caviglia sul ginocchio opposto.', 'Abbraccia la coscia di sotto e tirala a te.', 'Spalle e testa a terra.'], P2(10, 15, 0, 3)),
+    br('glutei_seduto', 'Glutei e piriformi seduto', 'glutei', 10, 1, 2, 'seduto, caviglia sul ginocchio, busto avanti',
+      ['Seduto, una caviglia sopra il ginocchio opposto.', 'Busto avanti dalle anche, schiena lunga.', 'Avvicina il piede di sotto per aumentare.'], P2(10, 15, 0, 2)),
+    br('glutei_panca', 'Buttock stretch su panca di lato', 'glutei', 6, 1, 2, 'gamba piegata sulla panca, busto sopra',
+      ['Tibia sulla panca, quasi perpendicolare.', 'Gamba di appoggio indietro.', 'Scendi col busto verso la tibia.'], P2(6, 10, 0, 3)),
+    mob('glutei_9090_scambi', '90/90: scambi', 'glutei', 20, 1, 1, 'seduto in 90/90, passa da un lato all’altro',
+      ['Seduto, entrambe le ginocchia a 90°.', 'Ruota le gambe da un lato all’altro.', 'Cerca il massimo range a ogni scambio.'], { groups2: ['anca'] }),
+    br('glutei_9090', '90/90 con gamba dietro tesa', 'glutei', 10, 1, 2, 'gamba avanti a 90°, quella dietro distesa',
+      ['Gamba avanti a 90°, l’altra distesa dietro.', 'Bacino frontale.', 'Busto avanti sulla gamba piegata.'], Object.assign({ groups2: ['anca'] }, P2(10, 15, 0, 2))),
+    comp('glutei_9090_lift', '90/90 lifts', 'glutei', 'mob', 2, 2, 'in 90/90, solleva il piede della gamba dietro',
+      ['Seduto in 90/90 con il busto dritto.', 'Solleva il piede della gamba dietro senza inclinarti.', 'Rinforzo a fine corsa: rotazione interna dell’anca.'],
+      [ph('reps', 10, 'Sollevamenti con 1″ fermo in alto'), ph('time', 10, 'Tieni in alto')], { groups2: ['anca'] }),
+
+    // ---------------------------------------------------------------- femorali
     ex('fem_elastico', 'Femorale supino con elastico', 'femorali', 'hold', 45, 3, 2, 'gamba tesa in alto, elastico al piede',
-      ['L’altra gamba resta distesa a terra.', 'Tira l’elastico finché senti la coscia dietro.', 'Ginocchio quasi teso, punta del piede verso di te.'], PNF),
-    ex('fem_pancake', 'Piegamento in avanti a gambe larghe', 'femorali', 'hold', 60, 2, 1, 'seduto, busto avanti a schiena lunga',
-      ['Gambe larghe, rotule verso l’alto.', 'Scendi in avanti portando l’ombelico verso terra.', 'Piega dalle anche, non arrotondare la schiena.'], Object.assign({ groups2: ['adduttori'] }, PNF)),
+      ['L’altra gamba resta distesa a terra.', 'Tira l’elastico finché senti la coscia dietro.', 'Ginocchio quasi teso, punta del piede verso di te.'], P2(6, 10, 0, 2)),
     ex('fem_slanci', 'Slanci della gamba', 'femorali', 'mob', 12, 2, 2, 'in piedi, oscillazioni avanti e indietro',
       ['Tieniti a un appoggio.', 'Lascia oscillare la gamba come un pendolo.', 'Aumenta l’ampiezza poco alla volta.'], { groups2: ['anca'] }),
-    ex('polp_muro', 'Polpaccio al muro', 'polpacci', 'hold', 45, 2, 2, 'gamba dietro tesa, tallone a terra',
-      ['Mani al muro, una gamba dietro.', 'Tallone a terra, ginocchio teso.', 'Porta il bacino verso il muro.']),
+    comp('fem_chiusura_sup', 'Chiusura gamba-busto supina', 'femorali', 'breath', 1, 2, 'supino, gamba piegata e poi tesa verso il petto',
+      ['Supino, l’altra gamba distesa a terra.', 'Prima gamba piegata al petto, poi stendila.', 'Bacino a terra, non sollevarlo.'],
+      [ph('breath', 10, 'Gamba piegata, coscia al petto'), ph('pnf', 0, 'Stendi la gamba'), ph('breath', 10, 'Gamba tesa, respiri finali')], P2(10, 15, 0, 1)),
+    br('fem_chiusura_muro', 'Chiusura gamba-busto con piede al muro', 'femorali', 10, 1, 2, 'supino, piede in appoggio al muro',
+      ['Supino accanto a uno stipite, una gamba al muro.', 'Avvicina il bacino al muro.', 'L’altra gamba distesa a terra.'], Object.assign({ groups2: ['polpacci'] }, P2(10, 15, 0, 3))),
+    br('fem_chiusura_sag', 'Chiusura in spaccata sagittale a gamba flessa', 'femorali', 10, 1, 2, 'gamba avanti leggermente piegata, blocchi sotto il bacino',
+      ['Spaccata sagittale con la gamba avanti flessa.', 'Blocchi sotto il bacino all’altezza che serve.', 'Petto sulla coscia, poi stendi piano.'], Object.assign({ groups2: ['anca'] }, P2(10, 15, 0, 3))),
+    comp('fem_pike_seduto', 'Pike seduto con piega e stendi', 'femorali', 'breath', 2, 1, 'seduto, busto sulle cosce',
+      ['Seduto a gambe unite, busto avanti.', 'Piega e stendi le ginocchia tenendo il petto sulle cosce.', 'Stendi solo fin dove il petto resta in contatto.'],
+      [ph('breath', 5, 'In posizione'), ph('reps', 10, 'Piega e stendi le ginocchia'), ph('breath', 10, 'Gambe tese, respiri finali')], { groups2: ['polpacci'] }),
+    comp('fem_pike_panca', 'Pike su panca con peso', 'femorali', 'breath', 2, 1, 'seduto su panca, peso tra le mani',
+      ['Seduto sul bordo, gambe tese davanti.', 'Il peso porta il busto in basso.', 'Alterna le gambe fermandoti 2″ in fondo.'],
+      [ph('breath', 5, 'In posizione'), ph('reps', 20, 'Piega e stendi alternando le gambe, 2″ in fondo'), ph('breath', 10, 'Respiri finali')], { groups2: ['polpacci'] }),
+    comp('fem_pike_mono', 'Pike a terra a una gamba', 'femorali', 'breath', 2, 2, 'una gamba tesa, l’altra raccolta',
+      ['Una gamba tesa, l’altra piegata.', 'Busto lungo sulla gamba tesa.', 'Cambia la posizione della gamba raccolta tra le due fasi.'],
+      [ph('breath', 10, 'Gamba opposta raccolta davanti'), ph('breath', 10, 'Gamba opposta raccolta dietro')], { groups2: ['polpacci'] }),
+    br('fem_pike_piedi', 'Pike in piedi a una gamba piegata', 'femorali', 6, 1, 2, 'in piedi, una gamba avanti tesa',
+      ['Gamba avanti tesa, quella dietro piegata.', 'Busto avanti a schiena lunga.', 'Petto verso il ginocchio della gamba tesa.'], P2(6, 15, 0, 2)),
+    br('fem_pike_terra', 'Pike a terra a gambe tese', 'femorali', 15, 2, 1, 'seduto, petto sulle gambe tese',
+      ['Gambe tese e unite.', 'Piega dalle anche, petto sulle cosce.', 'Lascia pesare il busto, mani libere.'], { groups2: ['polpacci', 'lombari'] }),
+    comp('fem_pike_inverso', 'Inverted pike alla spalliera', 'femorali', 'mob', 3, 1, 'appeso o appoggiato, gambe verso il viso',
+      ['Schiena alla spalliera, gambe tese verso l’alto.', 'Porta i piedi verso il viso con il controllo.', 'Cerca ogni volta un po’ più di profondità.'],
+      [ph('reps', 10, 'Piega e stendi cercando profondità'), ph('breath', 8, 'Respiri finali nella posizione più profonda')], { groups2: ['lombari'] }),
+
+    // ---------------------------------------------------------------- polpacci
+    br('polp_muro', 'Polpaccio al muro', 'polpacci', 6, 1, 2, 'gamba dietro tesa, tallone a terra',
+      ['Mani al muro, una gamba dietro.', 'Tallone a terra, ginocchio teso.', 'Porta il bacino verso il muro.'], P2(6, 10, 0, 2)),
     ex('polp_soleo', 'Soleo a ginocchio piegato', 'polpacci', 'hold', 45, 2, 2, 'come sopra, ginocchio flesso',
-      ['Stessa posizione del polpaccio al muro.', 'Piega il ginocchio dietro.', 'Tallone sempre a terra.'])
+      ['Stessa posizione del polpaccio al muro.', 'Piega il ginocchio dietro.', 'Tallone sempre a terra.']),
+    br('polp_busto', 'Polpacci a busto flesso in avanti', 'polpacci', 20, 2, 1, 'in piedi, avampiedi su un rialzo, busto giù',
+      ['Avampiedi su un rialzo, talloni a terra.', 'Piega il busto in avanti a gambe tese.', 'Ogni 5 respiri scendi un po’ di più.'], { groups2: ['femorali'] }),
+    comp('polp_falso_affondo', 'Falso affondo dinamico', 'polpacci', 'mob', 1, 2, 'affondo corto, ginocchio che va oltre la punta',
+      ['Piede avanti, tallone a terra.', 'Spingi il ginocchio oltre la punta del piede.', 'All’ultima ripetizione resta in fondo.'],
+      [ph('reps', 10, 'Spinte del ginocchio in avanti'), ph('breath', 5, 'Fermo in fondo all’ultima')], { groups2: ['quadricipiti'] }),
+    comp('anca_pulsazioni', 'Affondo con pulsazioni del bacino', 'anca', 'mob', 2, 2, 'ginocchio dietro a terra, mani dietro la testa',
+      ['Ginocchio dietro su un tappetino.', 'Mani dietro la testa, busto eretto.', 'Piccole pulsazioni del bacino verso il basso.'],
+      [ph('reps', 20, 'Pulsazioni lente verso il basso')], { groups2: ['quadricipiti'] })
   ];
+
+  // Nomi della versione 0.1.0: servono a capire se l’utente aveva già modificato un esercizio a mano.
+  const LEGACY_NAMES = {
+    collo_incl: 'Inclinazione laterale del collo', collo_rot: 'Rotazioni lente del capo', petto_porta: 'Allungamento al telaio della porta',
+    petto_mani: 'Mani intrecciate dietro la schiena', spalle_cross: 'Braccio incrociato al petto', spalle_ago: 'Infila l’ago',
+    braccia_tri: 'Tricipite dietro la testa', braccia_polso: 'Flessori del polso al muro', dorsali_hang: 'Sospensione alla sbarra',
+    dorsali_bimbo: 'Posizione del bambino laterale', lombari_gatto: 'Gatto e mucca', lombari_ginocchia: 'Ginocchia al petto', addome_cobra: 'Cobra',
+    anca_affondo: 'Affondo del flessore dell’anca', anca_couch: 'Couch stretch', quad_piedi: 'Quadricipite in piedi', add_farfalla: 'Farfalla',
+    add_rana: 'Rana', add_cosacco: 'Squat del cosacco', glutei_piccione: 'Piccione', glutei_quattro: 'Figura quattro supina',
+    fem_elastico: 'Femorale supino con elastico', fem_pancake: 'Piegamento in avanti a gambe larghe', fem_slanci: 'Slanci della gamba',
+    polp_muro: 'Polpaccio al muro', polp_soleo: 'Soleo a ginocchio piegato'
+  };
 
   // Test di mobilità da ripetere ogni tanto. better: 'up' = più alto è meglio.
   const TESTS = [
@@ -95,39 +267,170 @@
     { id: 'split', name: 'Spaccata frontale', unit: 'cm', better: 'down', how: 'Gambe larghe in spaccata frontale: distanza tra il bacino e il pavimento.' }
   ];
 
-  // Pagine di teoria: i testi arrivano da Bruno.
+  /* Pagine di teoria: sintesi della letteratura scientifica scritta per l’app (dicembre 2026).
+     Le fonti sono in fondo a ogni pagina. Si possono modificare dall’app: le modifiche a mano restano. */
   const THEORY = [
-    { id: 'uso', title: 'Come usare l’app', body: '' },
-    { id: 'statico', title: 'Stretching statico', body: '' },
-    { id: 'dinamico', title: 'Stretching dinamico e mobilità', body: '' },
-    { id: 'pnf', title: 'PNF: contrai e rilassa', body: '' },
-    { id: 'respiro', title: 'Respirazione', body: '' },
-    { id: 'quanto', title: 'Quanto tenere, quanto spesso', body: '' }
+    { id: 'uso', title: 'Come usare l’app', body:
+`Programma e blocchi
+Il programma è diviso in blocchi di alcune settimane. In ogni blocco si alternano due sedute, A e B: la home mostra il blocco, la settimana e la seduta di oggi. All’inizio di ogni blocco l’app ti ricorda di rifare i test di mobilità, così vedi se la progressione funziona.
+
+Respiri, secondi e ripetizioni
+Molti esercizi si contano in respiri. Il cerchio verde al centro del timer detta il ritmo: si allarga mentre inspiri e si stringe mentre espiri. Il numero grande è quanti respiri mancano. La durata del respiro si cambia in Altro.
+Ogni 5 respiri senti una vibrazione breve: è il momento di scendere un po’ più a fondo, senza forzare.
+Gli esercizi a tempo usano l’anello come timer. Le ripetizioni (piega e stendi, scambi, passaggi) non hanno un ritmo fisso: falle con calma e tocca “avanti” quando hai finito.
+
+PNF
+Nelle fasi PNF la sequenza è: rilassati in allungamento, contrai il muscolo allungato senza muoverti, eventualmente contrai il muscolo opposto per portarti più a fondo, poi di nuovo relax. Segnali: tre vibrazioni brevi = contrai, due = contrai l’antagonista, una lunga = rilascia.
+
+Durante la seduta
+Pausa, indietro e avanti sono in basso. Se interrompi dopo più di un minuto, il tempo fatto viene salvato. Il riepilogo finale mostra quanto hai allungato ogni gruppo muscolare.` },
+
+    { id: 'statico', title: 'Stretching statico', body:
+`Che cos’è
+Si porta un muscolo in allungamento e si resta fermi nella posizione, a tempo o a respiri. È la forma più studiata e, insieme al PNF, quella che migliora di più il range di movimento nel lungo periodo.
+
+Perché funziona
+Nelle prime settimane il guadagno è soprattutto di tolleranza: il sistema nervoso accetta più tensione prima di segnalare fastidio, quindi arrivi più lontano con la stessa sensazione. Con l’allenamento continuato diminuisce anche la rigidità passiva del complesso muscolo-tendine. La lunghezza dei fascicoli muscolari, invece, con lo stretching statico non sembra cambiare: per allungare davvero il muscolo serve forza in allungamento (vedi “Stretching dinamico e mobilità”).
+
+Quanto forte
+Non serve arrivare al dolore. Le meta-analisi più recenti trovano guadagni simili stirando in modo intenso o in modo moderato, sotto la soglia del fastidio. Una buona regola: tensione chiara ma respirazione tranquilla. Se il respiro si blocca o i muscoli si irrigidiscono, sei troppo in fondo.
+
+Come farlo bene
+Entra in posizione piano, rilassa i muscoli che non servono, e ogni pochi respiri cerca un po’ di profondità in più. Il lavoro è attivo nell’attenzione, non nella forza.
+
+Fonti
+Konrad A. et al. (2024) J Sport Health Sci 13:186–194 — effetti cronici e moderatori.
+Ingram L.A. et al. (2025) Sports Med 55:597–617 — dose dello stretching statico (189 studi).
+Meta-analisi sui meccanismi dello stretching statico acuto e cronico (2025, PMC12152101) — tolleranza, rigidità, fascicoli.
+Freitas S.R. et al. (2018) Scand J Med Sci Sports 28:794–806 — sotto le 8 settimane gli adattamenti sono soprattutto sensoriali.` },
+
+    { id: 'dinamico', title: 'Stretching dinamico e mobilità', body:
+`Che cos’è
+Movimenti controllati che portano un’articolazione verso il fondo del suo range e tornano indietro: slanci, rotazioni, passaggi da un lato all’altro, piega e stendi. Le ripetizioni non vanno fatte a scatti: velocità moderata e controllo.
+
+A cosa serve
+Prima dell’allenamento lo stretching dinamico scalda e non toglie forza: in media migliora leggermente la prestazione che segue. Per guadagnare range di movimento nel tempo, invece, è meno efficace dello statico e del PNF. Per questo nelle sedute serve soprattutto come riscaldamento e come modo per esplorare la posizione prima delle tenute.
+
+La forza come mobilità
+L’allenamento con i pesi eseguito su tutto il range migliora la flessibilità quanto lo stretching. Lavorare in posizione allungata con un carico (affondi profondi con peso, pancake con peso, sollevamenti in 90/90) unisce i due effetti: più range e più controllo alla fine del range. È anche l’unico stimolo che fa pensare a un allungamento “strutturale” del muscolo.
+
+Fonti
+Behm D.G. et al. (2016) Appl Physiol Nutr Metab 41:1–11 — dinamico +1,3% sulla prestazione.
+Konrad A. et al. (2024) J Sport Health Sci 13:186–194 — statico e PNF più efficaci del dinamico nel lungo periodo.
+Afonso J. et al. (2021) Healthcare 9:427 e Alizadeh S. et al. (2023) Br J Sports Med — forza su tutto il range e flessibilità.` },
+
+    { id: 'pnf', title: 'PNF: contrai e rilassa', body:
+`Che cos’è
+PNF significa facilitazione neuromuscolare propriocettiva. Nella forma più usata (contrai-rilassa) si porta il muscolo in allungamento, lo si contrae contro una resistenza senza muoversi, poi lo si rilassa e si scende più a fondo. Nella variante con l’antagonista (CRAC) si aggiunge una contrazione del muscolo opposto, che porta attivamente l’articolazione più in là.
+
+Cosa dice la ricerca
+Nel lungo periodo il PNF è efficace quanto lo stretching statico e più del dinamico. Non è dimostrato che sia nettamente superiore allo statico: è un modo diverso di accumulare tempo in allungamento, utile per andare più a fondo nelle posizioni difficili. La variante con l’antagonista è quella che, nelle rassegne, sembra dare i guadagni maggiori.
+
+Quanto contrarre
+Non serve una contrazione massimale né lunga. Contrazioni brevi (3–6 secondi) a intensità moderata danno risultati simili a quelle lunghe e intense, con meno fatica. Nelle sedute trovi contrazioni da 10–15 secondi: vanno bene, ma tienile leggere o moderate. Lunghe e massimali non aggiungono beneficio.
+
+Come farlo nell’app
+1. Relax: respira in allungamento.
+2. Contrai: spingi contro il pavimento, il muro o le mani, senza muoverti (tre vibrazioni).
+3. Antagonista, se c’è: contrai il muscolo opposto per portarti più in là (due vibrazioni).
+4. Relax: espira e lascia andare, poi scendi un po’ più a fondo (una vibrazione lunga).
+
+Prima dei pesi
+Come lo statico lungo, il PNF fatto subito prima di uno sforzo di forza o potenza riduce leggermente la prestazione. Meglio farlo dopo l’allenamento o in sedute separate.
+
+Fonti
+Sharman M.J., Cresswell A.G., Riek S. (2006) Sports Med 36:929–939 — meccanismi, durata e intensità della contrazione.
+Konrad A. et al. (2024) J Sport Health Sci 13:186–194 — PNF e statico più efficaci del dinamico.
+Behm D.G. et al. (2016) Appl Physiol Nutr Metab 41:1–11 — PNF subito prima dello sforzo: −4,4%.` },
+
+    { id: 'respiro', title: 'Respirazione', body:
+`Perché conta
+Il limite dello stretching, all’inizio, è soprattutto la tolleranza alla tensione. Respirare lento con un’espirazione lunga riduce la percezione del dolore negli esperimenti di laboratorio: lo stesso stimolo viene percepito meno intenso. Per questo ha senso usare il respiro come metronomo delle tenute.
+
+Come respirare
+Naso, ritmo lento e regolare. Inspira allargando le costole e la pancia, espira lasciando andare le spalle e la mandibola. L’espirazione è il momento giusto per scendere un po’ più a fondo e per rilasciare dopo una contrazione PNF.
+
+Segnali di troppo
+Apnea, respiro corto o affannoso, smorfie, tremori: sei oltre il livello utile. Torna indietro di qualche centimetro finché il respiro torna calmo. Come detto nella pagina sullo stretching statico, stirare più forte non dà più risultati.
+
+Respiri come unità di misura
+Contare i respiri invece dei secondi tiene l’attenzione sul rilassamento. Nell’app il cerchio verde dà il ritmo e la durata di un respiro si regola in Altro.
+
+Fonti
+Jafari H. et al. (2020) J Pain 21:1018–1030 — il respiro lento con espirazione lunga attenua il dolore sperimentale.
+Ingram L.A. et al. (2025) Sports Med 55:597–617 — l’intensità dello stretching non cambia i guadagni.` },
+
+    { id: 'quanto', title: 'Quanto tenere, quanto spesso', body:
+`Volume per muscolo
+Conta soprattutto il tempo totale in allungamento per gruppo muscolare nella settimana. Dalla meta-analisi più ampia (189 studi): in una seduta i benefici crescono fino a circa 4 minuti per muscolo; nel lungo periodo fino a circa 10 minuti per muscolo a settimana. Oltre, i guadagni aggiuntivi sono piccoli. Studi precedenti indicavano almeno 5 minuti a settimana come soglia per vedere miglioramenti.
+
+Frequenza
+A parità di tempo totale, la frequenza conta poco: 10 minuti possono essere due sedute da 5 o cinque da 2. Con più sedute è però più facile accumulare il volume e restare costanti.
+
+Obiettivi estremi
+Spaccate, pancake e ponte alto richiedono più volume e più mesi rispetto alla flessibilità “normale” studiata nella maggior parte delle ricerche. Per queste posizioni il volume del programma è volutamente più alto.
+
+Mantenere i risultati
+Se smetti per 2–6 settimane perdi una parte dei guadagni, non tutto. Dopo una pausa riparti da qualche settimana prima nel programma.
+
+Stretching e pesi lo stesso giorno
+Tenute statiche di 60 secondi o più sullo stesso muscolo, fatte subito prima di uno sforzo di forza, riducono la prestazione di circa il 4–5%. Sotto i 60 secondi l’effetto è trascurabile. Fai le sedute di stretching dopo l’allenamento o in giorni senza lavoro pesante sugli stessi muscoli.
+
+Fonti
+Ingram L.A. et al. (2025) Sports Med 55:597–617.
+Thomas E. et al. (2018) Int J Sports Med 39:243–254 — almeno 5 minuti a settimana.
+Konrad A. et al. (2025) Sports Med Open 11:141 — detraining dopo lo stop.
+Behm D.G. et al. (2016) Appl Physiol Nutr Metab 41:1–11 — effetti acuti sulla prestazione.` },
+
+    { id: 'progredire', title: 'Come progredire', body:
+`La logica dei blocchi
+Ogni blocco dura alcune settimane con le stesse sedute A e B, alternate. Stessi esercizi per più settimane significa poter misurare i progressi e accumulare volume sulle stesse posizioni.
+
+Le leve della progressione, in ordine
+1. Profondità: a parità di esercizio arrivi più in fondo. È il primo segno che funziona.
+2. Volume: più respiri, più serie, più cicli PNF.
+3. Variante più difficile: con il peso, con un supporto più basso, a una gamba, ponte più alto.
+4. Più lavoro attivo: contrazione dell’antagonista, sollevamenti a fine range, carichi in allungamento.
+
+Quando passare alla variante successiva
+Quando la posizione attuale è comoda per tutta la tenuta, con respiro tranquillo, e il test di mobilità collegato è migliorato o si è fermato per due misure di fila.
+
+I test
+Rifai i test di mobilità all’inizio di ogni blocco, sempre alla stessa ora e dopo lo stesso riscaldamento. Le foto nella stessa posizione e con la stessa inquadratura aiutano a vedere differenze piccole.
+
+Se ti blocchi
+Un periodo senza progressi è normale. Prima di cambiare tutto controlla la costanza (quante sedute hai fatto davvero), il sonno e la distanza dagli allenamenti pesanti. Se dopo un blocco intero non cambia niente, cambia variante, non il programma.
+
+Fonti
+Ingram L.A. et al. (2025) Sports Med 55:597–617 — volume e frequenza.
+Konrad A. et al. (2024) J Sport Health Sci 13:186–194 — progressi in almeno 2 settimane di stretching regolare.` }
   ];
 
   // Una routine di prova breve, per provare il timer e le fasi PNF. Si può cancellare.
   const SAMPLE_ROUTINE = {
     id: 'prova', name: 'Prova del timer', shape: 'cerchio',
     items: [
-      { exId: 'collo_incl', sec: 15, sets: 1, sides: 2, usePnf: false },
-      { exId: 'fem_elastico', sec: 20, sets: 1, sides: 1, usePnf: true, pnf: { pre: 10, contract: 5, relax: 3, post: 10, cycles: 2 } },
-      { exId: 'lombari_gatto', sec: 20, sets: 1, sides: 1, usePnf: false }
+      { exId: 'collo_incl', mode: 'time', sec: 15, sets: 1, sides: 2, usePnf: false },
+      { exId: 'fem_elastico', mode: 'time', sec: 20, sets: 1, sides: 1, usePnf: true, pnf: { v: 2, relax: 2, contract: 5, antag: 3, cycles: 2 } },
+      { exId: 'lombari_gatto', mode: 'reps', sec: 20, reps: 6, sets: 1, sides: 1, usePnf: false }
     ]
   };
 
   function defaultSettings() {
-    return { name: '', body: 'm', prep: 5, switchSec: 5, setRest: 10, sound: true, vibrate: true, notify: false, wakeLock: true, breath: true };
+    return { name: '', body: 'm', prep: 5, switchSec: 5, setRest: 10, sound: true, vibrate: true, notify: false, wakeLock: true, breath: true,
+      breathIn: 3, breathOut: 3, deepenEvery: 5, repSec: 4 };
   }
   function exercisesMap() { const m = {}; for (const e of EXERCISES) m[e.id] = JSON.parse(JSON.stringify(e)); return m; }
   function emptyState(name) {
     return {
-      schema: 1, settings: Object.assign(defaultSettings(), { name: name || '' }),
+      schema: 2, settings: Object.assign(defaultSettings(), { name: name || '' }),
       exercises: exercisesMap(), routines: [JSON.parse(JSON.stringify(SAMPLE_ROUTINE))], sessions: [],
+      programs: [], activeProgram: null,
       tests: { defs: JSON.parse(JSON.stringify(TESTS)), log: {} },
       theory: JSON.parse(JSON.stringify(THEORY)), active: null
     };
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
-  window.Data = { GROUPS, PNF_DEFAULT, EXERCISES, TESTS, THEORY, defaultSettings, exercisesMap, emptyState, uid };
+  window.Data = { GROUPS, PNF_DEFAULT, EXERCISES, TESTS, THEORY, LEGACY_NAMES, defaultSettings, exercisesMap, emptyState, uid };
 })();
