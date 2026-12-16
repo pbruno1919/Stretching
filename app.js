@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.3.0';
+  const VERSION = '0.4.0';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -76,6 +76,24 @@
   const ex = id => S.exercises[id];
   const exName = id => (ex(id) ? ex(id).name : id);
   const SHAPES = { cerchio: 'tenute', quadrato: 'mobilità', triangolo: 'respiro e rilassamento' };
+  /* Famiglie degli esercizi: statico a respiri, statico a tempo, PNF, mobilità dinamica. */
+  const FAM = {
+    br: { name: 'Statico a respiri', short: 'respiri', icon: '<svg class="fam" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" fill="none" stroke="#6F7D5C" stroke-width="1.8"/><path d="M6 20.5v-5a2 2 0 0 1 4 0v5M14 20.5v-5a2 2 0 0 1 4 0v5M6 11.5v-3a2 2 0 0 1 4 0v3M14 11.5v-3a2 2 0 0 1 4 0v3" fill="none" stroke="#6F7D5C" stroke-width="1.6"/></svg>' },
+    tm: { name: 'Statico a tempo', short: 'tempo', icon: '<svg class="fam" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" fill="none" stroke="#8E9A7C" stroke-width="1.8"/><path d="M6 20.5v-5a2 2 0 0 1 4 0v5M14 20.5v-5a2 2 0 0 1 4 0v5" fill="none" stroke="#8E9A7C" stroke-width="1.6"/><circle cx="12" cy="9.5" r="3.6" fill="none" stroke="#8E9A7C" stroke-width="1.5"/><path d="M12 7.6v2l1.3 1" stroke="#8E9A7C" stroke-width="1.3" fill="none"/></svg>' },
+    pnf: { name: 'PNF contrai e rilassa', short: 'PNF', icon: '<svg class="fam" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h7M6 8.5l3.5 3.5L6 15.5M22 12h-7M18 8.5L14.5 12l3.5 3.5" fill="none" stroke="#B9862A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 5v14" stroke="#B9862A" stroke-width="1.6" stroke-dasharray="2 2"/></svg>' },
+    dyn: { name: 'Mobilità dinamica', short: 'mobilità', icon: '<svg class="fam" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14c2.5-5 5-5 7.5 0s5 5 7.5 0 3.5-4 5-2" fill="none" stroke="#C8553D" stroke-width="2" stroke-linecap="round"/><path d="M2 19c2.5-3 5-3 7.5 0s5 3 7.5 0" fill="none" stroke="#C8553D" stroke-width="1.3" stroke-linecap="round" opacity=".55"/></svg>' }
+  };
+  const FAM_ORDER = ['br', 'tm', 'pnf', 'dyn'];
+  const famOf = e => !e ? 'br' : e.kind === 'mob' ? 'dyn' : e.pnf ? 'pnf' : e.kind === 'hold' ? 'tm' : 'br';
+  function famOfItem(it) { const e = ex(it.exId); if (!e) return 'br'; if (it.usePnf) return 'pnf'; const m = itemMode(it); return m === 'reps' || e.kind === 'mob' ? 'dyn' : m === 'time' ? 'tm' : 'br'; }
+  const famIcon = k => FAM[k].icon;
+  const NAVI = {
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19.5" cy="17.5" r="2.5" fill="currentColor"/></svg>',
+    lib: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 9.5h14M12 9.5v5.5M12 15l-4 6.5M12 15l4 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    prog: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 17h4v-4h4V9h4V5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+    teo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.5 4.8 6.5 4.5 3 5v13c3.5-.5 6.5-.2 9 1.5 2.5-1.7 5.5-2 9-1.5V5c-3.5-.5-6.5-.2-9 1.5zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+    more: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>'
+  };
   const shp = s => `<span class="shp ${s || 'cerchio'}" aria-hidden="true"></span>`;
   const ICON = {
     x: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8"/></svg>',
@@ -198,17 +216,19 @@
       if (!cur) S.theory.push(JSON.parse(JSON.stringify(t)));
       else if (!cur.edited) { cur.title = t.title; cur.body = t.body; }
     }
-    S.schema = 2;
+    if (old < 3) S.routines = S.routines.filter(r => r.id !== 'prova');   // la routine di prova non serve più
+    S.schema = 3;
   }
   /** Monta le animazioni delle posizioni (anim.js) dove c'è un riquadro data-anim. */
   function mountAnims(root) {
     if (!window.StretchAnim) return;
     (root || document).querySelectorAll('[data-anim]:not([data-mounted])').forEach(el => {
       el.setAttribute('data-mounted', '1');
-      if (StretchAnim.mount(el, el.dataset.anim)) el.classList.add('has-anim');
+      if (StretchAnim.mount(el, el.dataset.anim, el.dataset.still ? { still: true } : null)) el.classList.add('has-anim');
     });
   }
   new MutationObserver(() => mountAnims()).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.classList && d.classList.contains('famsec')) { ui.famClosed = ui.famClosed || {}; ui.famClosed[d.dataset.fam] = !d.open; } }, true);
   function start() {
     $('#nav').style.display = '';
     renderNav(); render(); registerSW(); nativeStart();
@@ -259,7 +279,7 @@
   // ---------------------------------------------------------------- navigazione
   const TABS = [['home', 'Routine', 'cerchio'], ['lib', 'Libreria', 'quadrato'], ['prog', 'Progressi', 'triangolo'], ['teo', 'Teoria', 'cerchio'], ['more', 'Altro', 'quadrato']];
   function renderNav() {
-    $('#nav').innerHTML = TABS.map(([id, l]) => `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-tab="${id}"><span class="bar"></span><span>${l}</span></button>`).join('');
+    $('#nav').innerHTML = TABS.map(([id, l]) => `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-tab="${id}"><span class="ni">${NAVI[id]}</span><span>${l}</span></button>`).join('');
   }
   function render() {
     document.body.classList.toggle('in-session', !!run);
@@ -314,7 +334,7 @@
     return `<div class="prog"><div class="between"><span class="lab">${esc(ps.p.name)}</span><span class="small muted">blocco ${ps.b + 1} di ${ps.p.blocks.length}</span></div>
       <div class="pname">${esc(B.name || 'Blocco ' + (ps.b + 1))}</div>
       <div class="pweeks">${Array.from({ length: B.weeks }, (_, k) => `<i class="${k + 1 < ps.week ? 'done' : k + 1 === ps.week ? 'cur' : ''}"></i>`).join('')}<span class="small">settimana ${ps.week} di ${B.weeks}${ps.over ? ' · programma finito' : ''}</span></div>
-      ${testDue(ps) ? `<button class="btn small block" style="margin-top:12px" data-act="goTests">Inizio blocco: fai i test di mobilità</button>` : ''}</div>`;
+</div>`;
   }
   function viewHome() {
     if (ui.editing) return viewEditor();
@@ -331,20 +351,54 @@
       <div class="week">${days.map(d => `<div class="d ${doneOn(d) ? 'done' : ''} ${d === today ? 'today' : ''}"></div>`).join('')}</div>
       <div class="weekl">${days.map((d, i) => `<span class="${d === today ? 't' : ''}">${L[i]}</span>`).join('')}</div>
       ${progCard(ps)}
-      ${nx ? `<div class="today"><span class="blob"></span><div class="lab">Oggi</div><h2>${esc(nx.name)}</h2>
-        <div class="between"><span class="small" style="color:var(--muted-d)">${nx.items.length} posizioni · ${minLabel(routineSec(nx)).replace('′', ' min')}</span>
-        <button class="go" data-act="startRoutine" data-id="${nx.id}" aria-label="Inizia ${esc(nx.name)}">${ICON.play.replace('currentColor', '#EFEBE3')}</button></div></div>` : ''}
+      ${nx ? `<div class="today"><span class="blob"></span><div class="lab">Oggi${ps && ps.routines.includes(nx) ? ' · ' + esc(ps.block.name || '') : ''}</div><h2>${nx.tag ? `<span class="rtag">${esc(nx.tag)}</span>` : ''}${esc(nx.name)}</h2>
+        <div class="between"><span class="small" style="color:var(--muted-d)">${nx.items.length} esercizi · ${Math.round(routineSec(nx) / 60)} min</span>
+        <button class="go" data-act="openRoutine" data-id="${nx.id}" aria-label="Apri ${esc(nx.name)}">${ICON.play.replace('currentColor', '#EFEBE3')}</button></div></div>` : ''}
       </div><div>
       <div class="between" style="margin-top:24px"><span class="small muted">Routine · la barra è la durata</span><button class="btn small ghost" data-act="newRoutine">+ Nuova</button></div>
-      <div class="rlist">${S.routines.length ? ordered.map((r, k) => {
-        const sec = routineSec(r);
-        const head = ps && k === 0 && inBlock.length ? '<div class="lab" style="margin:10px 0 2px">Blocco corrente</div>' : ps && inBlock.length && k === inBlock.length ? '<div class="lab" style="margin:18px 0 2px">Altre routine</div>' : '';
-        return head + `<button class="rrow" data-act="openRoutine" data-id="${r.id}">${shp(r.shape)}<div><div class="nm">${esc(r.name)}</div><div class="dur" style="width:${Math.max(6, sec / max * 100)}%"></div></div><span class="mn">${minLabel(sec)}</span></button>`;
-      }).join('') : '<div class="empty">Nessuna routine. Creane una con “+ Nuova”.</div>'}</div>
-      <div class="legend">${Object.entries(SHAPES).map(([k, v]) => `<span class="row" style="gap:6px">${shp(k)}${v}</span>`).join('')}</div>
+      ${routineLists(ps, max)}
       </div></div></div>`;
   }
+  function rrow(r, max) {
+    const sec = routineSec(r);
+    return `<button class="rrow" data-act="openRoutine" data-id="${r.id}"><span class="rtag">${esc(r.tag || (r.name || '?').charAt(0).toUpperCase())}</span><div><div class="nm">${esc(r.name)}</div><div class="dur" style="width:${Math.max(6, sec / max * 100)}%"></div></div><span class="mn">${minLabel(sec)}</span></button>`;
+  }
+  /** Routine raggruppate: blocco in corso aperto, gli altri blocchi del programma in menu a tendina, poi le routine libere. */
+  function routineLists(ps, max) {
+    if (!S.routines.length) return '<div class="empty">Nessuna routine. Creane una con “+ Nuova”.</div>';
+    const p = ps && ps.p, used = new Set();
+    let html = '';
+    if (p) p.blocks.forEach((B, k) => {
+      const rs = (B.routines || []).map(id => S.routines.find(r => r.id === id)).filter(Boolean); rs.forEach(r => used.add(r.id));
+      const cur = k === ps.b;
+      const head = `${esc(B.name || 'Blocco ' + (k + 1))}<span class="small muted"> · ${B.weeks} settimane${cur ? ' · settimana ' + ps.week : k < ps.b ? ' · fatto' : ''}</span>`;
+      html += `<details class="blk" ${cur ? 'open' : ''}><summary>${head}</summary><div class="rlist">${rs.map(r => rrow(r, max)).join('')}</div></details>`;
+    });
+    const free = S.routines.filter(r => !used.has(r.id));
+    if (free.length) html += p ? `<details class="blk" ${used.size ? '' : 'open'}><summary>Altre routine</summary><div class="rlist">${free.map(r => rrow(r, max)).join('')}</div></details>` : `<div class="rlist">${free.map(r => rrow(r, max)).join('')}</div>`;
+    return html;
+  }
   function pnfLine(p) { return `PNF ${p.cycles}× · relax ${p.relax} resp · contrai ${p.contract}″${p.antag ? ' · antagonista ' + p.antag + '″' : ''}`; }
+  function pnfLong(p) { return `relax ${p.relax} respiri → contrai ${p.contract}″${p.antag ? ' → antagonista ' + p.antag + '″' : ''} → di nuovo relax, ${p.cycles} ${p.cycles === 1 ? 'ciclo' : 'cicli'}`; }
+  const nUnit = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  /** Riga leggibile: «2 serie da 20 respiri · per lato». */
+  function itemHuman(it) {
+    const e = ex(it.exId); if (!e) return { main: '', pnf: '' };
+    const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it), sets = it.sets || 1;
+    const unit = (t, n) => t === 'breath' ? nUnit(n, 'respiro', 'respiri') : t === 'reps' ? nUnit(n, 'ripetizione', 'ripetizioni') : n + ' secondi';
+    let what;
+    if (phases) what = phases.map(p => p.t === 'pnf' ? 'PNF' : unit(p.t, p.n)).join(' → ');
+    else if (pnf) what = 'PNF';
+    else what = mode === 'breath' ? unit('breath', itemReps(it)) : mode === 'reps' ? unit('reps', itemReps(it)) : unit('time', it.sec || 30);
+    const main = (sets > 1 ? sets + ' serie da ' : '1 serie · ') + what + (it.sides === 2 ? ' · per lato' : '');
+    return { main, pnf: pnf ? pnfLong(pnf) : '' };
+  }
+  /** Tempo per gruppo muscolare di una routine (secondi), dai passi della seduta. */
+  function routineGroups(r) {
+    const g = {};
+    buildSteps(r).forEach(st => { if (st.kind === 'prep' || st.kind === 'rest') return; const e = ex(st.exId); if (e) g[e.group] = (g[e.group] || 0) + st.sec; });
+    return Object.entries(g).sort((a, b) => b[1] - a[1]);
+  }
   function phaseLine(p) { return p.t === 'pnf' ? (p.label || 'PNF') : p.n + (p.t === 'breath' ? ' resp' : p.t === 'reps' ? '×' : '″') + ' ' + (p.label || '').toLowerCase(); }
   function itemLine(it) {
     const e = ex(it.exId); if (!e) return '';
@@ -357,13 +411,33 @@
   }
   function viewRoutine(r) {
     if (!r) { ui.routine = null; return viewHome(); }
-    return `<div class="wrap"><button class="btn small ghost" data-act="backHome">← Routine</button>
-      <div class="row" style="margin-top:20px">${shp(r.shape)}<span class="small muted">${SHAPES[r.shape] || ''}</span></div>
-      <h1 style="font-size:34px;margin-top:8px">${esc(r.name)}</h1>
-      <p class="muted" style="margin:6px 0 0">${r.items.length} posizioni · circa ${minLabel(routineSec(r)).replace('′', ' minuti')}</p>
-      <button class="btn red block" style="margin-top:18px;min-height:56px" data-act="startRoutine" data-id="${r.id}" ${r.items.length ? '' : 'disabled'}>${ICON.play} Inizia</button>
-      <div class="plist" style="margin-top:14px">${r.items.map((it, i) => `<div class="pi"><span class="n">${pad(i + 1)}</span><div><div class="nm">${esc(exName(it.exId))}${it.usePnf ? '<span class="pnf-tag">PNF</span>' : ''}</div><div class="sub">${esc(itemLine(it))}</div></div><button class="btn small icon ghost" data-act="openEx" data-id="${it.exId}" aria-label="Scheda di ${esc(exName(it.exId))}">i</button></div>`).join('') || '<div class="empty">Nessuna posizione: aggiungine da “Modifica”.</div>'}</div>
-      <div class="grid2" style="margin-top:18px"><button class="btn" data-act="editRoutine" data-id="${r.id}">Modifica</button><button class="btn ghost" data-act="dupRoutine" data-id="${r.id}">Duplica</button></div></div>`;
+    const skip = ui.skip && ui.skip.id === r.id ? ui.skip.set : new Set();
+    const active = Object.assign({}, r, { items: r.items.filter((_, i) => !skip.has(i)) });
+    const sec = routineSec(active), ps = progState();
+    const inProg = ps && ps.routines.some(x => x.id === r.id);
+    const groups = routineGroups(active).slice(0, 7);
+    const card = (it, i) => {
+      const e = ex(it.exId), h = itemHuman(it), fam = famOfItem(it), off = skip.has(i);
+      return `<div class="rcard ${off ? 'off' : ''}">
+        <div class="thumb anim-slot light" data-anim="${it.exId}" data-still="1" data-act="playAnim"></div>
+        <div class="rc-body"><div class="rc-top"><span class="n">${pad(i + 1)}</span>${famIcon(fam)}<span class="fam-l">${FAM[fam].short}</span></div>
+          <div class="nm">${esc(exName(it.exId))}</div>
+          <div class="sub">${esc(h.main)}</div>${h.pnf ? `<div class="sub pnfl">${esc(h.pnf)}</div>` : ''}
+          <details><summary>Come si fa</summary><div class="txt">${e && e.descr ? esc(e.descr) : esc((e && e.how) || '')}</div>
+            ${e && e.cues && e.cues.length ? `<ol>${e.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
+            <button class="btn small ghost" data-act="toggleSkip" data-i="${i}">${off ? 'Rimetti nella seduta di oggi' : 'Salta solo oggi'}</button></details>
+        </div></div>`;
+    };
+    const warm = r.items.map((it, i) => [it, i]).filter(([it]) => it.warm), main = r.items.map((it, i) => [it, i]).filter(([it]) => !it.warm);
+    return `<div class="wrap rview"><button class="btn small ghost" data-act="backHome">← Routine</button>
+      ${inProg ? `<div class="lab" style="margin-top:20px">${esc(ps.block.name || 'Blocco ' + (ps.b + 1))} · settimana ${ps.week} di ${ps.block.weeks}</div>` : ''}
+      <h1 style="font-size:32px;margin-top:6px">${r.tag ? `<span class="rtag big">${esc(r.tag)}</span>` : ''}${esc(r.name)}</h1>
+      <p class="muted" style="margin:6px 0 0">${active.items.length} esercizi · circa ${Math.round(sec / 60)} minuti${skip.size ? ` · ${skip.size} saltati oggi` : ''}</p>
+      <div class="gchips">${groups.map(([g, v]) => `<span>${esc(GNAME[g])} <b>${Math.max(1, Math.round(v / 60))}′</b></span>`).join('')}</div>
+      ${warm.length ? `<div class="lab sect">Riscaldamento</div>${warm.map(([it, i]) => card(it, i)).join('')}<div class="lab sect">Allungamenti</div>` : ''}
+      ${main.map(([it, i]) => card(it, i)).join('') || '<div class="empty">Nessuna posizione: aggiungine da “Modifica”.</div>'}
+      <div class="grid2" style="margin-top:22px"><button class="btn" data-act="editRoutine" data-id="${r.id}">Modifica routine</button><button class="btn ghost" data-act="dupRoutine" data-id="${r.id}">Duplica</button></div>
+      <div class="startbar"><button class="btn red block" data-act="startRoutine" data-id="${r.id}" ${active.items.length ? '' : 'disabled'}>${ICON.play} Inizia · ${Math.round(sec / 60)} min</button></div></div>`;
   }
 
   // ---------------------------------------------------------------- editor routine
@@ -371,8 +445,7 @@
     const r = ui.editing;
     return `<div class="wrap"><div class="between"><button class="btn small ghost" data-act="cancelEdit">Annulla</button><button class="btn small primary" data-act="saveRoutine">Salva</button></div>
       <label class="f">Nome</label><input type="text" id="rName" value="${esc(r.name)}" placeholder="Es. Dopo la corsa">
-      <label class="f">Forma (il tipo di routine)</label>
-      <div class="chips">${Object.entries(SHAPES).map(([k, v]) => `<button class="chip ${r.shape === k ? 'on' : ''}" data-act="pickShape" data-s="${k}">${shp(k)} ${v}</button>`).join('')}</div>
+      <label class="f">Sigla (una lettera, facoltativa)</label><input type="text" id="rTag" maxlength="2" value="${esc(r.tag || '')}" placeholder="Es. A">
       <div class="between" style="margin-top:20px"><span class="lab">Posizioni</span><span class="small muted">circa ${minLabel(routineSec(r))}</span></div>
       ${r.items.map((it, i) => {
         const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it);
@@ -404,12 +477,13 @@
     const byG = GROUPS.map(g => ({ g, xs: Object.values(S.exercises).filter(e => e.group === g.id).sort((a, b) => a.name.localeCompare(b.name, 'it')) })).filter(x => x.xs.length);
     openModal(`<div class="sheet-head"><h2>Scegli un esercizio</h2><button class="xclose" data-act="closeModal" aria-label="Chiudi">${ICON.x}</button></div>
       <input type="text" id="pickSearch" placeholder="Cerca">
-      <div id="pickList">${byG.map(x => `<div class="lab" style="margin-top:16px">${esc(x.g.name)}</div>${x.xs.map(e => `<button class="exrow" data-act="pickEx" data-id="${e.id}" data-name="${esc(e.name.toLowerCase())}">${e.kind === 'mob' ? '<span class="sq"></span>' : '<span class="dot"></span>'}<div><div class="nm">${esc(e.name)}${e.pnf ? '<span class="pnf-tag">PNF</span>' : ''}</div><div class="sub">${esc(e.how || '')}</div></div><span></span></button>`).join('')}`).join('')}</div>`);
+      <div id="pickList">${byG.map(x => `<div class="lab" style="margin-top:16px">${esc(x.g.name)}</div>${x.xs.map(e => `<button class="exrow" data-act="pickEx" data-id="${e.id}" data-name="${esc(e.name.toLowerCase())}">${famIcon(famOf(e))}<div><div class="nm">${esc(e.name)}</div><div class="sub">${esc(e.how || '')}</div></div><span></span></button>`).join('')}`).join('')}</div>`);
   }
 
   // ---------------------------------------------------------------- seduta
   function startRoutine(id) {
-    const r = S.routines.find(x => x.id === id); if (!r) return;
+    let r = S.routines.find(x => x.id === id); if (!r) return;
+    if (ui.skip && ui.skip.id === id && ui.skip.set.size) r = Object.assign({}, r, { items: r.items.filter((_, i) => !ui.skip.set.has(i)) });
     const steps = buildSteps(r);
     if (!steps.length) return toast('La routine è vuota');
     unlockAudio(); breathCSS();
@@ -632,8 +706,9 @@
         <div class="mapcard">${figure(S.settings.body === 'f' ? femalize(FRONT) : FRONT, 'DAVANTI')}${figure(S.settings.body === 'f' ? femalize(BACK) : BACK, 'DIETRO')}</div>
       </div><div>
         <div class="ghead"><h2>${esc(GNAME[ui.group])}</h2><span class="small muted">${xs.length === 1 ? '1 esercizio' : xs.length + ' esercizi'}</span></div>
-        ${xs.map(e => `<button class="exrow ${wide && ui.ex === e.id ? 'sel' : ''}" data-act="openEx" data-id="${e.id}">${e.kind === 'mob' ? '<span class="sq"></span>' : '<span class="dot"></span>'}<div><div class="nm">${esc(e.name)}${e.pnf ? '<span class="pnf-tag">PNF</span>' : ''}</div><div class="sub">${esc(e.how || '')}${e.group !== ui.group ? ' · anche ' + esc(GNAME[e.group]) : ''}</div></div><span class="small" style="font-variant-numeric:tabular-nums">${exVal(e)}</span></button>`).join('') || '<div class="empty">Nessun esercizio per questo gruppo.</div>'}
-        <div class="legend"><span class="row" style="gap:6px"><span class="dot"></span>tenuta (secondi o respiri)</span><span class="row" style="gap:6px"><span class="sq"></span>mobilità dinamica</span><span class="row" style="gap:6px"><span class="pnf-tag" style="margin:0">PNF</span>possibile</span></div>
+        ${FAM_ORDER.map(k => { const fx = xs.filter(e => famOf(e) === k); if (!fx.length) return '';
+          return `<details class="famsec" ${ui.famClosed && ui.famClosed[k] ? '' : 'open'} data-fam="${k}"><summary>${famIcon(k)}<span>${FAM[k].name}</span><span class="small muted">${fx.length}</span></summary>
+          ${fx.map(e => `<button class="exrow ${wide && ui.ex === e.id ? 'sel' : ''}" data-act="openEx" data-id="${e.id}">${famIcon(k)}<div><div class="nm">${esc(e.name)}</div><div class="sub">${esc(e.how || '')}${e.group !== ui.group ? ' · anche ' + esc(GNAME[e.group]) : ''}</div></div><span class="small" style="font-variant-numeric:tabular-nums">${exVal(e)}</span></button>`).join('')}</details>`; }).join('') || '<div class="empty">Nessun esercizio per questo gruppo.</div>'}
         <button class="btn block ghost" style="margin-top:16px" data-act="newEx">+ Nuovo esercizio</button>
         ${wide && ui.ex ? `<div style="margin-top:20px">${exSheet(ui.ex, false)}</div>` : ''}
       </div></div></div>`;
@@ -698,8 +773,8 @@
       <div class="lab" style="margin-top:26px">Tempo in allungamento · 30 giorni</div>
       <div style="margin-top:8px">${GROUPS.map(g => `<div class="gbar"><span>${esc(g.name)}</span><span class="tr"><i style="width:${(g30[g.id] || 0) / gmax * 100}%"></i></span><span class="v">${g30[g.id] ? mmss(g30[g.id]) : '–'}</span></div>`).join('')}</div>
       </div><div>
-      <div class="between" style="margin-top:24px"><span class="lab">Test di mobilità</span><button class="btn small ghost" data-act="newTest">+ Test</button></div>
-      ${S.tests.defs.map(t => testRow(t)).join('')}
+      <div class="lab" style="margin-top:24px">Ultime sedute</div>
+      ${S.sessions.slice(-8).reverse().map(x => `<div class="lastses"><span>${esc(x.routineName || '')}</span><span class="small muted">${x.date.slice(8)}/${x.date.slice(5, 7)} · ${Math.round(x.durationSec / 60)} min</span></div>`).join('') || '<div class="empty">Ancora nessuna seduta.</div>'}
       </div></div></div>`;
   }
   function testRow(t) {
@@ -856,9 +931,15 @@
       p.title = t.title; p.body = t.body; p.edited = false; save(); render();
     },
     exportBackup() { download('stretching-backup-' + todayISO() + '.json', JSON.stringify(exportData(), null, 1)); },
-    openRoutine(el) { ui.routine = el.dataset.id; render(); window.scrollTo(0, 0); },
+    openRoutine(el) { ui.routine = el.dataset.id; ui.skip = null; render(); window.scrollTo(0, 0); },
     backHome() { ui.routine = null; render(); },
     startRoutine(el) { startRoutine(el.dataset.id); },
+    toggleSkip(el) {
+      const id = ui.routine, i = +el.dataset.i;
+      if (!ui.skip || ui.skip.id !== id) ui.skip = { id, set: new Set() };
+      ui.skip.set.has(i) ? ui.skip.set.delete(i) : ui.skip.set.add(i); render();
+    },
+    playAnim(el) { if (el.dataset.still) { delete el.dataset.still; el.removeAttribute('data-mounted'); mountAnims(el.parentNode); } },
     newRoutine() { ui.editing = { id: D.uid(), name: '', shape: 'cerchio', items: [] }; ui.routine = null; render(); window.scrollTo(0, 0); },
     editRoutine(el) { const r = S.routines.find(x => x.id === el.dataset.id); ui.editing = JSON.parse(JSON.stringify(r)); render(); window.scrollTo(0, 0); },
     dupRoutine(el) { const r = S.routines.find(x => x.id === el.dataset.id); const c = JSON.parse(JSON.stringify(r)); c.id = D.uid(); c.name = r.name + ' (copia)'; S.routines.push(c); save(); ui.routine = c.id; render(); toast('Routine duplicata'); },
@@ -960,6 +1041,7 @@
   function syncEditor() {
     const r = ui.editing; if (!r) return;
     const n = $('#rName'); if (n) r.name = n.value;
+    const tg = $('#rTag'); if (tg) r.tag = tg.value.trim().toUpperCase();
     $$('[data-it]').forEach(el => {
       const it = r.items[+el.dataset.it], k = el.dataset.k; if (!it) return;
       if (k === 'usePnf') it.usePnf = el.checked;

@@ -325,7 +325,13 @@
   const THEORY = [
     { id: 'uso', title: 'Come usare l’app', body:
 `Programma e blocchi
-Il programma è diviso in blocchi di alcune settimane. In ogni blocco si alternano due sedute, A e B: la home mostra il blocco, la settimana e la seduta di oggi. All’inizio di ogni blocco l’app ti ricorda di rifare i test di mobilità, così vedi se la progressione funziona.
+Il programma è diviso in blocchi di alcune settimane. In ogni blocco si alternano due sedute, A e B: la home mostra il blocco in corso con la settimana e la seduta di oggi; gli altri blocchi sono nei menu a tendina sotto.
+
+Prima di iniziare
+Toccando una routine si apre la sua scheda: esercizi con l’animazione, serie, respiri e PNF scritti per esteso, gruppi muscolari coinvolti e durata. Da lì puoi saltare un esercizio solo per oggi e poi premere Inizia.
+
+I simboli
+Arcate verdi = statico a respiri. Arcate con orologio = statico a tempo. Frecce ocra contrapposte = PNF contrai e rilassa. Onda rossa = mobilità dinamica.
 
 Respiri, secondi e ripetizioni
 Molti esercizi si contano in respiri. Il cerchio verde al centro del timer detta il ritmo: si allarga mentre inspiri e si stringe mentre espiri. Il numero grande è quanti respiri mancano. La durata del respiro si cambia in Altro.
@@ -446,10 +452,10 @@ Le leve della progressione, in ordine
 4. Più lavoro attivo: contrazione dell’antagonista, sollevamenti a fine range, carichi in allungamento.
 
 Quando passare alla variante successiva
-Quando la posizione attuale è comoda per tutta la tenuta, con respiro tranquillo, e il test di mobilità collegato è migliorato o si è fermato per due misure di fila.
+Quando la posizione attuale è comoda per tutta la tenuta, con respiro tranquillo, per almeno due sedute di fila.
 
-I test
-Rifai i test di mobilità all’inizio di ogni blocco, sempre alla stessa ora e dopo lo stesso riscaldamento. Le foto nella stessa posizione e con la stessa inquadratura aiutano a vedere differenze piccole.
+Come capire se migliori
+Il segnale più affidabile è la profondità nelle posizioni chiave a parità di sensazione: più giù con lo stesso respiro tranquillo. Una foto ogni qualche settimana nella stessa posizione, alla stessa ora e con la stessa inquadratura, aiuta a vedere differenze piccole.
 
 Se ti blocchi
 Un periodo senza progressi è normale. Prima di cambiare tutto controlla la costanza (quante sedute hai fatto davvero), il sonno e la distanza dagli allenamenti pesanti. Se dopo un blocco intero non cambia niente, cambia variante, non il programma.
@@ -476,8 +482,8 @@ Konrad A. et al. (2024) J Sport Health Sci 13:186–194 — progressi in almeno 
   function exercisesMap() { const m = {}; for (const e of EXERCISES) m[e.id] = JSON.parse(JSON.stringify(e)); return m; }
   function emptyState(name) {
     return {
-      schema: 2, settings: Object.assign(defaultSettings(), { name: name || '' }),
-      exercises: exercisesMap(), routines: [JSON.parse(JSON.stringify(SAMPLE_ROUTINE))], sessions: [],
+      schema: 3, settings: Object.assign(defaultSettings(), { name: name || '' }),
+      exercises: exercisesMap(), routines: [], sessions: [],
       programs: [], activeProgram: null,
       tests: { defs: JSON.parse(JSON.stringify(TESTS)), log: {} },
       theory: JSON.parse(JSON.stringify(THEORY)), active: null

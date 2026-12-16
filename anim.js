@@ -482,6 +482,7 @@
     host.innerHTML = ''; host.appendChild(svg);
     const r = build(svg, id); if (!r) return false;
     const a = { svg, r, speed: (opts && opts.speed) || 1, paused: false };
+    if (opts && opts.still) { const K = r.def.keys, g = r.def.ghost == null ? 1 : r.def.ghost, gi = g < 0 ? Math.min(1, K.length - 1) : g; let t = 0; for (let i = 0; i <= gi; i++) t += K[i][1] + (i < gi ? K[i][2] : .01); r.frame(t); return true; }
     if (opts && opts.t != null) { r.frame(opts.t); return true; }
     r.frame(0); live.add(a);
     if (!raf) raf = requestAnimationFrame(loop);
