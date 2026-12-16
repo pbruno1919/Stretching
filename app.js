@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -200,6 +200,15 @@
     }
     S.schema = 2;
   }
+  /** Monta le animazioni delle posizioni (anim.js) dove c'è un riquadro data-anim. */
+  function mountAnims(root) {
+    if (!window.StretchAnim) return;
+    (root || document).querySelectorAll('[data-anim]:not([data-mounted])').forEach(el => {
+      el.setAttribute('data-mounted', '1');
+      if (StretchAnim.mount(el, el.dataset.anim)) el.classList.add('has-anim');
+    });
+  }
+  new MutationObserver(() => mountAnims()).observe(document.documentElement, { childList: true, subtree: true });
   function start() {
     $('#nav').style.display = '';
     renderNav(); render(); registerSW(); nativeStart();
@@ -500,6 +509,9 @@
       const segs = $('#sess .segs'); if (segs) segs.outerHTML = itemSegs();
       $('#sCount').textContent = (s.item + 1) + ' di ' + run.r.items.length + ' · ' + run.r.name;
       $('#sTitle').textContent = e ? e.name : '';
+      const sa = $('#sAnim');
+      if (sa && sa.dataset.cur !== s.exId) { sa.dataset.cur = s.exId; sa.dataset.anim = s.exId; sa.removeAttribute('data-mounted'); sa.classList.remove('has-anim'); sa.textContent = 'Animazione della posizione'; mountAnims(sa.parentNode); }
+      if (sa) sa.classList.toggle('mirror', s.side === 2);
       $('#sSide').innerHTML = s.side === 1 ? ICON.half + 'Lato sinistro' : s.side === 2 ? ICON.halfR + 'Lato destro' : '';
       $('#sSets').innerHTML = (s.sets > 1 ? 'Serie ' : '') + (s.sets > 1 ? Array.from({ length: s.sets }, (_, k) => `<i class="${k + 1 < s.set ? 'done' : k + 1 === s.set ? 'cur' : ''}"></i>`).join('') : '');
       const T = $('#sTimer'); T.className = 'timer ' + s.kind;
@@ -635,7 +647,7 @@
     return `<div class="xsheet"><div class="between"><span class="lab">${esc(GNAME[e.group])} · ${KIND[e.kind] || 'tenuta'}</span>${inModal ? `<button class="xclose" data-act="closeModal" aria-label="Chiudi">${ICON.x}</button>` : ''}</div>
       <h2>${esc(e.name)}</h2>
       <div class="groups-tags"><span class="p">${esc(GNAME[e.group])}</span>${(e.groups2 || []).map(g => `<span>${esc(GNAME[g])}</span>`).join('')}</div>
-      <div class="anim-slot" style="margin-top:16px">Animazione della posizione</div>
+      <div class="anim-slot light" style="margin-top:16px" data-anim="${e.id}">Animazione della posizione</div>
       <div class="params"><div><small>${e.kind === 'mob' ? 'Ripetizioni' : e.kind === 'breath' ? 'Respiri' : 'Tenuta'}</small><b>${exVal(e)}</b></div><div><small>Serie</small><b>${e.def.sets}</b></div><div><small>Lati</small><b>${e.def.sides === 2 ? '2' : '1'}</b></div></div>
       ${phs ? `<div class="sec"><div class="lab">Fasi</div><ol>${phs.map(x => `<li>${esc(x.t === 'pnf' ? (x.label || 'PNF') + ' · PNF' : phaseLine(x))}</li>`).join('')}</ol></div>` : ''}
       <div class="sec"><div class="lab">Descrizione</div><div class="txt ${e.descr ? '' : 'wait'}">${e.descr ? esc(e.descr) : 'In attesa del tuo testo.'}</div></div>

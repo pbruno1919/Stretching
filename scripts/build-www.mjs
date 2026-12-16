@@ -10,7 +10,7 @@ const out = join(root, 'www');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-const files = ['app.js', 'data.js', 'native.js', 'styles.css', 'manifest.json'];
+const files = ['app.js', 'data.js', 'anim.js', 'anim-defs.js', 'native.js', 'styles.css', 'manifest.json'];
 const dirs = ['fonts', 'icons'];
 for (const f of files) cpSync(join(root, f), join(out, f));
 for (const d of dirs) cpSync(join(root, d), join(out, d), { recursive: true });
