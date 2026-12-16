@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.4.3';
+  const VERSION = '0.4.4';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -506,7 +506,7 @@
     const card = (it, i) => {
       const e = ex(it.exId), h = itemHuman(it), fam = famOfItem(it), off = skip.has(i);
       return `<div class="rcard ${off ? 'off' : ''}">
-        <div class="thumb anim-slot light" data-anim="${it.exId}" data-still="1" data-act="playAnim"></div>
+        <div class="thumb anim-slot light" data-anim="${it.exId}" data-still="1" data-act="zoomAnim" data-ex="${it.exId}" role="button" aria-label="Ingrandisci l’animazione"><span class="zoomhint" aria-hidden="true"></span></div>
         <div class="rc-body"><div class="rc-top"><span class="n">${pad(i + 1)}</span>${famIcon(fam)}<span class="fam-l">${FAM[fam].short}</span></div>
           <div class="nm">${esc(exName(it.exId))}</div>
           <div class="sub">${esc(h.main)}</div>${h.pnf ? `<div class="sub pnfl">${esc(h.pnf)}</div>` : ''}
@@ -1047,6 +1047,13 @@
       const id = ui.routine, i = +el.dataset.i;
       if (!ui.skip || ui.skip.id !== id) ui.skip = { id, set: new Set() };
       ui.skip.set.has(i) ? ui.skip.set.delete(i) : ui.skip.set.add(i); render();
+    },
+    zoomAnim(el) {
+      const id = el.dataset.ex, e = ex(id);
+      openModal(`<div class="sheet-head"><h2>${esc(exName(id))}</h2><button class="xclose" data-act="closeModal" aria-label="Chiudi">${ICON.x}</button></div>
+        <div class="zoomanim anim-slot light" data-anim="${esc(id)}"></div>
+        ${e && e.how ? `<p class="small muted" style="margin:10px 0 0">${esc(e.how)}</p>` : ''}
+        ${e && e.cues && e.cues.length ? `<ol class="zoomcues">${e.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}`);
     },
     playAnim(el) { if (el.dataset.still) { delete el.dataset.still; el.removeAttribute('data-mounted'); mountAnims(el.parentNode); } },
     newRoutine() { ui.editing = { id: D.uid(), name: '', shape: 'cerchio', items: [] }; ui.routine = null; render(); window.scrollTo(0, 0); },
