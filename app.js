@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.4.0';
+  const VERSION = '0.4.1';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -12,7 +12,7 @@
   let S = null;
   const ui = { tab: 'home', routine: null, editing: null, group: 'femorali', ex: null, theory: null, testOpen: null };
   let run = null;          // seduta in corso (non salvata: si ricostruisce)
-  let tick = null, audioCtx = null, updateInfo = null;
+  let tick = null, audioCtx = null, dlBusy = false, dlPct = -1, waitInstallPerm = false;
 
   // ---------------------------------------------------------------- archivio
   const DB = {
@@ -254,7 +254,42 @@
     NAT.onBack(onBack);
     autoBackup(false);
     const day = todayISO();
-    if (S.settings.updateCheckedOn !== day) NAT.checkUpdate(VERSION).then(u => { S.settings.updateCheckedOn = day; save(); if (u) { updateInfo = u; toast('Nuova versione ' + u.version + ': la trovi in Altro', 4000); } }).catch(() => {});
+    if (S.settings.update && !verNewer(S.settings.update.version, VERSION)) { delete S.settings.update; save(); }
+    checkForUpdate(false);
+    NAT.onResume(() => {
+      checkForUpdate(false);
+      if (waitInstallPerm) { waitInstallPerm = false; NAT.canInstall().then(ok => { if (ok) A.doUpdate(); else toast('Permesso non attivato: senza, l’aggiornamento non si installa', 3500); }); }
+    });
+  }
+  // ---------------------------------------------------------------- aggiornamenti (solo APK)
+  function verNewer(a, b) {
+    const pa = String(a).replace(/^v/, '').split('.').map(Number), pb = String(b).replace(/^v/, '').split('.').map(Number);
+    for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
+    return false;
+  }
+  const upd = () => (NAT && S.settings.update && verNewer(S.settings.update.version, VERSION) ? S.settings.update : null);
+  /** Controlla la Release più recente all'apertura e al ritorno in primo piano (al massimo una volta l'ora). */
+  function checkForUpdate(force) {
+    if (!NAT) return Promise.resolve(null);
+    const last = S.settings.updateCheckedAt || 0;
+    if (!force && Date.now() - last < 36e5) return Promise.resolve(upd());
+    return NAT.checkUpdate(VERSION).then(u => {
+      S.settings.updateCheckedAt = Date.now();
+      const had = upd();
+      if (u) S.settings.update = { version: u.version, url: u.url, notes: u.notes || '' }; else delete S.settings.update;
+      save();
+      if (u && (!had || had.version !== u.version)) { renderNav(); if (!run) render(); toast('Nuova versione ' + u.version + ' disponibile', 3500); }
+      return u;
+    });
+  }
+  function updNotes(u, max) {
+    return String(u.notes || '').split('\n').map(l => l.trim()).filter(l => /^[-*•]\s+/.test(l)).map(l => l.replace(/^[-*•]\s+/, '')).slice(0, max);
+  }
+  function updProgressTxt() { return dlPct < 0 ? 'Scarico…' : 'Scarico… ' + dlPct + '%'; }
+  function setUpdProgress() { document.querySelectorAll('[data-upd-btn]').forEach(b => { b.textContent = dlBusy ? updProgressTxt() : 'Aggiorna'; b.disabled = dlBusy; }); }
+  function updBanner() {
+    const u = upd(); if (!u) return '';
+    return `<div class="updbar"><div><b>Versione ${esc(u.version)} disponibile</b><span>I tuoi dati restano</span></div><button class="btn red small" data-act="doUpdate" data-upd-btn ${dlBusy ? 'disabled' : ''}>${dlBusy ? updProgressTxt() : 'Aggiorna'}</button></div>`;
   }
   async function autoBackup(force) {
     if (!NAT) return;
@@ -279,7 +314,7 @@
   // ---------------------------------------------------------------- navigazione
   const TABS = [['home', 'Routine', 'cerchio'], ['lib', 'Libreria', 'quadrato'], ['prog', 'Progressi', 'triangolo'], ['teo', 'Teoria', 'cerchio'], ['more', 'Altro', 'quadrato']];
   function renderNav() {
-    $('#nav').innerHTML = TABS.map(([id, l]) => `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-tab="${id}"><span class="ni">${NAVI[id]}</span><span>${l}</span></button>`).join('');
+    $('#nav').innerHTML = TABS.map(([id, l]) => `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-tab="${id}"><span class="ni">${NAVI[id]}${id === 'more' && upd() ? '<i class="ndot"></i>' : ''}</span><span>${l}</span></button>`).join('');
   }
   function render() {
     document.body.classList.toggle('in-session', !!run);
@@ -345,7 +380,7 @@
     const inBlock = ps ? ps.routines.map(r => r.id) : [];
     const ordered = S.routines.slice().sort((a, b) => (inBlock.includes(b.id) - inBlock.includes(a.id)));
     const dateTxt = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' });
-    return `<div class="wrap"><div class="between">${brand()}<span class="small muted">${esc(dateTxt)}</span></div>
+    return `<div class="wrap">${updBanner()}<div class="between">${brand()}<span class="small muted">${esc(dateTxt)}</span></div>
       <div class="two"><div>
       <div class="lab" style="margin-top:30px;letter-spacing:0;text-transform:none;font-size:13px">Questa settimana</div>
       <div class="week">${days.map(d => `<div class="d ${doneOn(d) ? 'done' : ''} ${d === today ? 'today' : ''}"></div>`).join('')}</div>
@@ -838,7 +873,7 @@
       <div class="lab" style="margin-top:26px">Dati</div>
       <div class="stack" style="margin-top:10px"><button class="btn block" data-act="exportBackup">Esporta backup</button><button class="btn block" data-act="importBackup">Ripristina backup</button></div>
       <p class="small muted">${NAT ? 'Backup automatico a fine seduta e una volta a settimana in Documenti/Stretching (gli ultimi 8). ' : ''}Per passare i dati tra telefono e tablet: esporta il backup su uno e ripristinalo sull’altro.</p>
-      ${NAT ? `<div class="lab" style="margin-top:26px">Versione</div><div class="stack" style="margin-top:10px">${updateInfo ? `<p style="margin:0"><b>Disponibile la versione ${esc(updateInfo.version)}</b>. Scarica il file, aprilo e conferma “Aggiorna”: i dati restano.</p><button class="btn red block" data-act="openUpdate">Scarica l’aggiornamento</button>` : ''}<button class="btn small block" data-act="checkUpdate">Controlla aggiornamenti</button></div>` : ''}
+      ${NAT ? (() => { const u = upd(), notes = u ? updNotes(u, 6) : []; return `<div class="lab" style="margin-top:26px">Versione</div><div class="stack" style="margin-top:10px"><p class="small muted" style="margin:0">Installata: ${esc(VERSION)}</p>${u ? `<p style="margin:0"><b>Disponibile la versione ${esc(u.version)}</b>. L’app la scarica e apre l’installazione di Android: conferma “Aggiorna”, i dati restano.</p>${notes.length ? `<ul class="updnotes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}<button class="btn red block" data-act="doUpdate" data-upd-btn ${dlBusy ? 'disabled' : ''}>${dlBusy ? updProgressTxt() : 'Aggiorna'}</button><button class="btn small ghost block" data-act="openUpdate">Problemi? Scarica dal browser</button>` : ''}<button class="btn small block" data-act="checkUpdate">Controlla aggiornamenti</button></div>`; })() : ''}
       <div class="lab" style="margin-top:26px">Ricomincia</div>
       <button class="btn block ghost" style="margin-top:10px;color:var(--red)" data-act="resetAll">Cancella tutto</button>
       <p class="small muted" style="text-align:center;margin-top:26px">Stretching ${VERSION}${NAT ? ' · app Android' : ''}</p></div>`;
@@ -1034,8 +1069,23 @@
     },
     testSignal() { unlockAudio(); cueFor('hold'); setTimeout(() => cueFor('contract'), 900); setTimeout(() => cueFor('relax'), 2200); toast('Tenuta · contrai · rilascia'); },
     async testNotify() { if (!(await NAT.notifyPermission())) return toast('Permesso notifiche negato: attivalo dalle impostazioni di Android', 3500); NAT.testNotification().then(() => toast('Notifica tra 3 secondi: blocca il telefono')).catch(e => toast('Errore: ' + (e && e.message || e))); },
-    openUpdate() { if (updateInfo) NAT.openUrl(updateInfo.url); },
-    checkUpdate() { NAT.checkUpdate(VERSION).then(u => { updateInfo = u; render(); toast(u ? 'Nuova versione ' + u.version + ' disponibile' : 'Hai già l’ultima versione'); }).catch(() => toast('Controllo non riuscito: sei offline?')); },
+    openUpdate() { const u = upd(); if (u) NAT.openUrl(u.url); },
+    async doUpdate() {
+      const u = upd(); if (!u || dlBusy) return;
+      if (!/\.apk(\?|$)/i.test(u.url)) return NAT.openUrl(u.url);
+      if (!(await NAT.canInstall())) {
+        if (await confirmBox('Per aggiornare, Android deve permettere a Stretching di installare app (serve una volta sola). Si apre l’impostazione: attiva “Consenti da questa fonte” e torna qui.', 'Apri impostazione')) { waitInstallPerm = true; NAT.openInstallSettings().catch(() => { waitInstallPerm = false; toast('Impostazione non disponibile', 3000); }); }
+        return;
+      }
+      dlBusy = true; dlPct = -1; setUpdProgress();
+      try {
+        const path = await NAT.downloadUpdate(u.url, u.version, (d, t) => { const p = t > 0 ? Math.floor(d * 100 / t) : -1; if (p !== dlPct) { dlPct = p; setUpdProgress(); } });
+        await NAT.installApk(path);
+      } catch (e) {
+        if (await confirmBox('Aggiornamento non riuscito (' + ((e && e.message) || e) + '). Vuoi scaricarlo dal browser?', 'Apri browser')) NAT.openUrl(u.url);
+      } finally { dlBusy = false; dlPct = -1; setUpdProgress(); }
+    },
+    checkUpdate() { checkForUpdate(true).then(u => { renderNav(); render(); toast(u ? 'Nuova versione ' + u.version + ' disponibile' : 'Hai già l’ultima versione'); }).catch(() => toast('Controllo non riuscito: sei offline?')); },
     async resetAll() { if (!(await confirmBox('Cancellare routine, sedute, test e testi? Fai prima un backup se ti servono.', 'Cancella tutto'))) return; S = D.emptyState(S.settings.name); save(true); ui.tab = 'home'; renderNav(); render(); }
   };
   function syncEditor() {

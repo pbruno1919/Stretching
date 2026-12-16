@@ -1,5 +1,5 @@
 // Service worker: l'app funziona offline. Ad ogni nuova versione cambia CACHE.
-const CACHE = 'stretching-v0.4.0';
+const CACHE = 'stretching-v0.4.1';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'data.js', 'anim.js', 'anim-defs.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/archivo-latin-300-normal.woff2', 'fonts/archivo-latin-400-normal.woff2', 'fonts/archivo-latin-500-normal.woff2', 'fonts/archivo-latin-700-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
