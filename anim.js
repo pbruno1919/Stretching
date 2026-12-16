@@ -7,7 +7,7 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const C = { skin: '#DEDBD5', far: '#C7C4BE', edge: '#67645E', hair: '#75726C', hairFar: '#67645E',
-    red: '#C8553D', redDark: '#8F361E', redLight: '#E6A08A', prop: '#3A3936', propEdge: '#262624', propLight: '#8A8780', wood: '#B9A688', woodEdge: '#7D6E57' };
+    red: '#C8553D', redDark: '#8F361E', redLight: '#E6A08A', prop: '#A39E93', propEdge: '#8A857A', propLight: '#B9B4AA', wood: '#B9A688', woodEdge: '#7D6E57' };
   const D2R = Math.PI / 180;
   const LEN = { torso: 150, neck: 18, head: 60, thigh: 140, shin: 128, foot: 34, ua: 82, fa: 70, hand: 17 };
 
@@ -363,6 +363,69 @@
     F.end();
   }
 
+  // ---------------------------------------------------------------- stile "manichino" (0.4.2)
+  // Omino stilizzato: arti semplici a capsula, articolazioni come cerniere interne, muscolo allungato in vermiglio.
+  const MQ = { ink: '#3A3935', far: '#B5B0A6', hinge: '#F4F1EA', hingeFar: '#E3DED3',
+    w: { torso: 44, neck: 15, thigh: 30, shin: 22, foot: 12, ua: 20, fa: 16, hand: 11, ftorso: 18 }, head: 27 };
+  function Mannequin(parent, o) {
+    o = o || {};
+    const g = el('g', { opacity: o.opacity == null ? 1 : o.opacity }, parent);
+    let col = MQ.ink, hc = MQ.hinge;
+    const api = {
+      begin() { g.replaceChildren(); },
+      end() {},
+      tone(far) { col = far ? MQ.far : MQ.ink; hc = far ? MQ.hingeFar : MQ.hinge; },
+      // ogni pezzo ha un sottile bordo color carta: dove gli arti si sovrappongono restano distinti
+      cap(a, b, w) { const d = `M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])}`; el('path', { d, stroke: MQ.hinge, 'stroke-width': f(w + 5), 'stroke-linecap': 'round', fill: 'none' }, g); el('path', { d, stroke: col, 'stroke-width': f(w), 'stroke-linecap': 'round', fill: 'none' }, g); },
+      curve(a, c, b, w) { const d = `M${f(a[0])},${f(a[1])} Q${f(c[0])},${f(c[1])} ${f(b[0])},${f(b[1])}`; el('path', { d, stroke: MQ.hinge, 'stroke-width': f(w + 5), 'stroke-linecap': 'round', fill: 'none' }, g); el('path', { d, stroke: col, 'stroke-width': f(w), 'stroke-linecap': 'round', fill: 'none' }, g); },
+      poly(pts, w) { const d = 'M' + pts.map(p => f(p[0]) + ',' + f(p[1])).join(' L') + 'Z'; el('path', { d, fill: MQ.hinge, stroke: MQ.hinge, 'stroke-width': f(w + 5), 'stroke-linejoin': 'round' }, g); el('path', { d, fill: col, stroke: col, 'stroke-width': f(w), 'stroke-linejoin': 'round' }, g); },
+      disc(c, r) { el('circle', { cx: f(c[0]), cy: f(c[1]), r: f(r + 2.5), fill: MQ.hinge }, g); el('circle', { cx: f(c[0]), cy: f(c[1]), r: f(r), fill: col }, g); },
+      hinge(c, r) { el('circle', { cx: f(c[0]), cy: f(c[1]), r: f(r || 5), fill: hc }, g); },
+      muscle(seg, m, w, P) {
+        const op = typeof m.op === 'function' ? m.op(P) : (m.op == null ? 1 : m.op);
+        if (!seg || op <= .01) return;
+        const sg = Math.sign(m.k[0] || 1), t0 = Math.max(m.t[0], 0), t1 = Math.min(m.t[1], 1), pts = [];
+        for (let i = 0; i <= 10; i++) { const [c, n] = seg.frame(lerp(t0, t1, i / 10)); pts.push(add(c, mul(n, sg * w * .24))); }
+        el('path', { d: 'M' + pts.map(p => f(p[0]) + ',' + f(p[1])).join(' L'), stroke: C.red, 'stroke-width': f(w * .44), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', fill: 'none', opacity: f(op) }, g);
+      }
+    };
+    return api;
+  }
+  function paintSideM(Mq, J, P, def, breath) {
+    const segs = sideSegs(J, P, 0), W = MQ.w, mus = def.muscles || [];
+    const mOn = key => mus.forEach(m => { if (m.seg === key) Mq.muscle(segs[key], m, key === 'torso' ? W.torso : W[key.replace(/[NF]$/, '')], P); });
+    Mq.begin();
+    const limbArm = x => { Mq.cap(J['sh' + x], J['elbow' + x], W.ua); mOn('ua' + x); Mq.cap(J['elbow' + x], J['wrist' + x], W.fa); mOn('fa' + x); Mq.cap(J['wrist' + x], J['hand' + x], W.hand); Mq.hinge(J['elbow' + x], 4.5); Mq.hinge(J['wrist' + x], 3.2); Mq.hinge(J['sh' + x], 6); };
+    const limbLeg = x => { Mq.cap(J['hip' + x], J['knee' + x], W.thigh); mOn('thigh' + x); Mq.cap(J['knee' + x], J['ankle' + x], W.shin); mOn('shin' + x); Mq.cap(J['ankle' + x], J['toe' + x], W.foot); Mq.hinge(J['knee' + x], 5.5); Mq.hinge(J['ankle' + x], 4); Mq.hinge(J['hip' + x], 7); };
+    Mq.tone(true); limbArm('F'); limbLeg('F');
+    Mq.tone(false);
+    if (P.armBehind) limbArm('N');
+    Mq.curve(J.pelvis, J.spineCtrl, J.sh, W.torso * (1 + breath * .03)); mOn('torso');
+    const hc = lerpP(J.nb, J.headTop, .5), hr = MQ.head * Math.abs(P.hk || 1);
+    Mq.cap(add(J.sh, mul(J.hd, -4)), J.nb, W.neck);
+    Mq.disc(hc, hr);
+    Mq.hinge(J.nb, 3.6);
+    limbLeg('N');
+    if (!P.armBehind) limbArm('N');
+    Mq.end();
+  }
+  function paintFrontM(Mq, J, P, def, breath) {
+    const segs = frontSegs(J, P, 0), W = MQ.w, mus = def.muscles || [];
+    const mOn = key => mus.forEach(m => { if (m.seg === key) Mq.muscle(segs[key], m, key === 'torso' ? 90 : W[key.replace(/[LR]$/, '')], P); });
+    Mq.begin(); Mq.tone(false);
+    const tw = 1 + breath * .02, sr = J.right, upS = Math.sign(P.tk == null ? 1 : P.tk);
+    const shL = add(J.shC, mul(sr, -38 * tw)), shR = add(J.shC, mul(sr, 38 * tw));
+    const hpL = add(J.pelvis, mul(sub(J.hipL, J.pelvis), 1.05)), hpR = add(J.pelvis, mul(sub(J.hipR, J.pelvis), 1.05));
+    const torso = () => { Mq.poly([shL, shR, hpR, hpL], W.ftorso); mOn('torso'); };
+    const legs = () => ['L', 'R'].forEach(x => { Mq.cap(J['hip' + x], J['knee' + x], W.thigh); mOn('thigh' + x); Mq.cap(J['knee' + x], J['ankle' + x], W.shin); mOn('shin' + x); Mq.cap(J['ankle' + x], J['toe' + x], W.foot); Mq.hinge(J['knee' + x], 5.5); Mq.hinge(J['ankle' + x], 4); Mq.hinge(J['hip' + x], 7); });
+    const arms = () => ['L', 'R'].forEach(x => { Mq.cap(J['sh' + x], J['elbow' + x], W.ua); mOn('ua' + x); Mq.cap(J['elbow' + x], J['wrist' + x], W.fa); Mq.cap(J['wrist' + x], J['hand' + x], W.hand); Mq.hinge(J['elbow' + x], 4.5); Mq.hinge(J['wrist' + x], 3.2); Mq.hinge(J['sh' + x], 6); });
+    const head = () => { const hc = lerpP(J.nb, J.headTop, .5); Mq.cap(add(J.sh, mul(J.hd, -6 * upS)), J.nb, W.neck); Mq.disc(hc, MQ.head * Math.min(1, Math.abs(P.hk == null ? 1 : P.hk))); };
+    const order = P.armsBehind ? [arms, torso, legs, head] : [torso, legs, head, arms];
+    if (P.legsBehind) { order.splice(order.indexOf(legs), 1); order.unshift(legs); }
+    order.forEach(fn => fn());
+    Mq.end();
+  }
+
   // ---------------------------------------------------------------- attrezzi
   function Props(g) {
     const items = {}, used = new Set();
@@ -386,6 +449,19 @@
       plate(k, p) { const c = get(k, 'ellipse', { fill: C.prop, stroke: C.propEdge, 'stroke-width': 1.4 }); c.setAttribute('cx', f(p[0])); c.setAttribute('cy', f(p[1])); c.setAttribute('rx', 17); c.setAttribute('ry', 9); },
       stick(k, a, b) { const e = get(k, 'path', { fill: 'none', stroke: C.wood, 'stroke-width': 7, 'stroke-linecap': 'round' }); e.setAttribute('d', `M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])}`); },
       panel(k, x, y, w, h) { const e = get(k, 'rect', { fill: '#E8E3D8', stroke: '#D6CFC0', 'stroke-width': 1.5 }); e.setAttribute('x', f(x)); e.setAttribute('y', f(y)); e.setAttribute('width', f(w)); e.setAttribute('height', f(h)); },
+      // mobili di casa (0.4.2): stipite della porta, sedia vista di lato o di fronte, tavolo
+      post(k, x, top) { const e = get(k, 'rect', { fill: C.wood, stroke: C.woodEdge, 'stroke-width': 1.5 }); e.setAttribute('x', f(x - 10)); e.setAttribute('y', f(top || -660)); e.setAttribute('width', 20); e.setAttribute('height', f(-(top || -660))); },
+      chairSide(k, xBack, dir, seatY, backTop) {
+        const d = dir || 1, sy = seatY || -140, bt = backTop || -290, x2 = xBack + d * 130, e = get(k, 'path', { fill: C.prop, stroke: C.propEdge, 'stroke-width': 1.5, 'stroke-linejoin': 'round' });
+        const xa = Math.min(xBack, x2), xb = Math.max(xBack, x2), xp = d > 0 ? xBack : xBack - 12;
+        e.setAttribute('d', `M${f(xa)},${f(sy)} H${f(xb)} v12 H${f(xa)}Z M${f(xa + 4)},${f(sy + 12)} h10 V0 h-10Z M${f(xb - 14)},${f(sy + 12)} h10 V0 h-10Z M${f(xp)},${f(bt)} h12 V${f(sy)} h-12Z M${f(Math.min(xp, xp + d * 70))},${f(bt)} h${f(70 + 12)} v14 h${f(-82)}Z`);
+      },
+      chairFront(k, cx, seatY, w) {
+        const sy = seatY || -140, hw = (w || 130) / 2, e = get(k, 'path', { fill: C.prop, stroke: C.propEdge, 'stroke-width': 1.5, 'stroke-linejoin': 'round' });
+        e.setAttribute('d', `M${f(cx - hw + 6)},${f(sy - 150)} H${f(cx + hw - 6)} v40 H${f(cx - hw + 6)}Z M${f(cx - hw + 6)},${f(sy - 110)} h10 V${f(sy)} h-10Z M${f(cx + hw - 16)},${f(sy - 110)} h10 V${f(sy)} h-10Z M${f(cx - hw)},${f(sy)} H${f(cx + hw)} v12 H${f(cx - hw)}Z M${f(cx - hw + 4)},${f(sy + 12)} h10 V0 h-10Z M${f(cx + hw - 14)},${f(sy + 12)} h10 V0 h-10Z`);
+      },
+      table(k, x0, x1, top) { const t = top || -234, e = get(k, 'path', { fill: C.prop, stroke: C.propEdge, 'stroke-width': 1.5 }); e.setAttribute('d', `M${f(x0)},${f(t)} H${f(x1)} v16 H${f(x0)}Z M${f(x0 + 16)},${f(t + 16)} h12 V0 h-12Z M${f(x1 - 28)},${f(t + 16)} h12 V0 h-12Z`); },
+      topMat(k, x, y, w, h) { const e = get(k, 'rect', { fill: '#E8E3D8', stroke: '#D6CFC0', 'stroke-width': 1.5, rx: 18 }); e.setAttribute('x', f(x)); e.setAttribute('y', f(y)); e.setAttribute('width', f(w)); e.setAttribute('height', f(h)); },
       dot(k, p, r) { const c = get(k, 'circle', { fill: C.wood, stroke: C.woodEdge, 'stroke-width': 1.4 }); c.setAttribute('cx', f(p[0])); c.setAttribute('cy', f(p[1])); c.setAttribute('r', r || 6); }
     };
     return api;
@@ -446,23 +522,20 @@
     const pb = Props(back), pf = Props(front);
     const ghostIdx = def.ghost == null ? 1 : def.ghost;
     const side = def.view !== 'front';
-    const gFar = side ? Figure(svg, defs, ghostG, { opacity: .14, skin: C.far, far: true }) : null;
-    const gNear = Figure(svg, defs, ghostG, { opacity: side ? .2 : .17 });
-    const far = side ? Figure(svg, defs, figG, { skin: C.far, far: true }) : null;
-    const near = Figure(svg, defs, figG);
-    const paint = (Fa, Fn, P, breath, withMuscles) => {
+    const ghost = Mannequin(ghostG, { opacity: .14 }), fig = Mannequin(figG);
+    const paint = (Mq, P, breath, withMuscles) => {
       const J = jointsOf(def, P), d2 = withMuscles ? def : Object.assign({}, def, { muscles: [] });
-      if (side) drawSide(Fa, Fn, J, P, sideSegs(J, P, breath), d2); else drawFront(Fn, J, P, frontSegs(J, P, breath), d2);
+      if (side) paintSideM(Mq, J, P, d2, breath); else paintFrontM(Mq, J, P, d2, breath);
       return J;
     };
-    if (ghostIdx >= 0) paint(gFar, gNear, def.keys[ghostIdx][0], 0, false);
+    if (ghostIdx >= 0) paint(ghost, def.keys[ghostIdx][0], 0, false);
     const breathT = 6;
     return {
       def,
       frame(t) {
         const { P } = poseAt(def, t);
         const breath = Math.sin(2 * Math.PI * t / breathT);
-        const J = paint(far, near, P, breath, true);
+        const J = paint(fig, P, breath, true);
         if (def.props) { pb.begin(); pf.begin(); def.props(J, pb, pf, P); pb.end(); pf.end(); }
       }
     };
@@ -482,7 +555,7 @@
     host.innerHTML = ''; host.appendChild(svg);
     const r = build(svg, id); if (!r) return false;
     const a = { svg, r, speed: (opts && opts.speed) || 1, paused: false };
-    if (opts && opts.still) { const K = r.def.keys, g = r.def.ghost == null ? 1 : r.def.ghost, gi = g < 0 ? Math.min(1, K.length - 1) : g; let t = 0; for (let i = 0; i <= gi; i++) t += K[i][1] + (i < gi ? K[i][2] : .01); r.frame(t); return true; }
+    if (opts && opts.still) { const K = r.def.keys, g = r.def.ghost == null ? 1 : r.def.ghost, gi = r.def.still != null ? r.def.still : g < 0 ? Math.min(1, K.length - 1) : g; let t = 0; for (let i = 0; i <= gi; i++) t += K[i][1] + (i < gi ? K[i][2] : .01); r.frame(t); return true; }
     if (opts && opts.t != null) { r.frame(opts.t); return true; }
     r.frame(0); live.add(a);
     if (!raf) raf = requestAnimationFrame(loop);

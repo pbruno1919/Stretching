@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.4.1';
+  const VERSION = '0.4.2';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -350,7 +350,9 @@
   }
   function nextRoutine() {
     const ps = progState();
-    const pool = ps && ps.routines.length ? ps.routines : S.routines;
+    // le routine "extra" (per esempio quella della palestra) stanno nel blocco ma non entrano nell'alternanza
+    const main = rs => rs.filter(r => !r.extra);
+    const pool = ps && main(ps.routines).length ? main(ps.routines) : main(S.routines).length ? main(S.routines) : S.routines;
     if (!pool.length) return null;
     const ids = pool.map(r => r.id);
     const last = S.sessions.slice().reverse().find(x => ids.includes(x.routineId));
@@ -396,7 +398,7 @@
   }
   function rrow(r, max) {
     const sec = routineSec(r);
-    return `<button class="rrow" data-act="openRoutine" data-id="${r.id}"><span class="rtag">${esc(r.tag || (r.name || '?').charAt(0).toUpperCase())}</span><div><div class="nm">${esc(r.name)}</div><div class="dur" style="width:${Math.max(6, sec / max * 100)}%"></div></div><span class="mn">${minLabel(sec)}</span></button>`;
+    return `<button class="rrow" data-act="openRoutine" data-id="${r.id}"><span class="rtag">${esc(r.tag || (r.name || '?').charAt(0).toUpperCase())}</span><div><div class="nm">${esc(r.name)}${r.extra ? '<span class="small muted"> · facoltativa</span>' : ''}</div><div class="dur" style="width:${Math.max(6, sec / max * 100)}%"></div></div><span class="mn">${minLabel(sec)}</span></button>`;
   }
   /** Routine raggruppate: blocco in corso aperto, gli altri blocchi del programma in menu a tendina, poi le routine libere. */
   function routineLists(ps, max) {
@@ -1039,7 +1041,7 @@
       const id = el.dataset.id;
       const rs = S.routines;
       openModal(`<div class="sheet-head"><h2>Aggiungi a…</h2><button class="xclose" data-act="closeModal" aria-label="Chiudi">${ICON.x}</button></div>
-        ${rs.map(r => `<button class="rrow" data-act="addToR" data-r="${r.id}" data-id="${id}">${shp(r.shape)}<div class="nm">${esc(r.name)}</div><span class="mn">${r.items.length}</span></button>`).join('')}
+        ${rs.map(r => `<button class="rrow" data-act="addToR" data-r="${r.id}" data-id="${id}">${shp(r.shape)}<div class="nm">${esc(r.name)}${r.extra ? '<span class="small muted"> · facoltativa</span>' : ''}</div><span class="mn">${r.items.length}</span></button>`).join('')}
         <button class="btn block" style="margin-top:14px" data-act="addToNew" data-id="${id}">+ Nuova routine con questo esercizio</button>`);
     },
     addToR(el) { const r = S.routines.find(x => x.id === el.dataset.r); const it = editItemFromEx(el.dataset.id); if (ex(el.dataset.id).pnf) it.usePnf = true; r.items.push(it); save(); closeModal(); toast('Aggiunto a ' + r.name); },
