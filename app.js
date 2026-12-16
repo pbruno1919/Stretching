@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.4.2';
+  const VERSION = '0.4.3';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -232,6 +232,8 @@
   function start() {
     $('#nav').style.display = '';
     renderNav(); render(); registerSW(); nativeStart();
+    if (!start.done) { start.done = true; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkPack(false); }); }
+    checkPack(false);
   }
   function welcome() {
     $('#nav').style.display = 'none';
@@ -256,10 +258,58 @@
     const day = todayISO();
     if (S.settings.update && !verNewer(S.settings.update.version, VERSION)) { delete S.settings.update; save(); }
     checkForUpdate(false);
-    NAT.onResume(() => {
+    if (!nativeStart.done) NAT.onResume(() => {
       checkForUpdate(false);
       if (waitInstallPerm) { waitInstallPerm = false; NAT.canInstall().then(ok => { if (ok) A.doUpdate(); else toast('Permesso non attivato: senza, l’aggiornamento non si installa', 3500); }); }
     });
+    nativeStart.done = true;
+  }
+  // ---------------------------------------------------------------- programma online (link privato, per esempio un gist segreto)
+  /** Il link non è mai nel codice: lo inserisce la persona in Altro. Accetta la pagina di un gist, il suo id o un link diretto al JSON. */
+  function packSource(u) {
+    u = String(u || '').trim();
+    const g = u.match(/gist\.github\.com\/(?:[^/\s]+\/)?([0-9a-f]{8,})/i) || u.match(/^([0-9a-f]{20,})$/i);
+    if (g && !/gist\.githubusercontent\.com/i.test(u)) return { api: 'https://api.github.com/gists/' + g[1] };
+    if (/^https:\/\//i.test(u)) return { raw: u };
+    return null;
+  }
+  async function fetchPack(u) {
+    const src = packSource(u); if (!src) throw new Error('link non valido');
+    let txt;
+    if (src.api) {
+      const r = await fetch(src.api, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) throw new Error(r.status === 404 ? 'gist non trovato' : 'errore ' + r.status);
+      const j = await r.json(), files = Object.values(j.files || {});
+      const fl = files.find(x => /\.json$/i.test(x.filename)) || files[0];
+      if (!fl) throw new Error('il gist è vuoto');
+      txt = fl.truncated ? await (await fetch(fl.raw_url, { cache: 'no-store' })).text() : fl.content;
+    } else {
+      const r = await fetch(src.raw + (src.raw.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error('errore ' + r.status);
+      txt = await r.text();
+    }
+    let d; try { d = JSON.parse(txt); } catch (e) { throw new Error('il contenuto non è un file JSON'); }
+    if (d.app !== 'stretching-pack') throw new Error('non è un programma di Stretching');
+    return d;
+  }
+  const packName = d => (d.programs || []).map(p => p.name).join(', ') || (d.routines || []).length + ' routine';
+  const packPending = () => (S && S.settings.packUrl && S.settings.packNew && (S.settings.packNew.version || 0) > (S.settings.packVersion || 0) ? S.settings.packNew : null);
+  /** Controlla il programma online all'apertura e al ritorno nell'app (al massimo una volta l'ora). Non applica da solo: mostra l'avviso. */
+  function checkPack(force) {
+    if (!S || !S.settings.packUrl) return Promise.resolve(null);
+    if (!force && Date.now() - (S.settings.packCheckedAt || 0) < 36e5) return Promise.resolve(packPending());
+    return fetchPack(S.settings.packUrl).then(d => {
+      const had = packPending();
+      S.settings.packCheckedAt = Date.now();
+      if ((d.version || 0) > (S.settings.packVersion || 0)) S.settings.packNew = d; else delete S.settings.packNew;
+      save();
+      if (packPending() && (!had || had.version !== d.version)) { if (!run) render(); toast('Programma aggiornato disponibile', 3000); }
+      return packPending();
+    });
+  }
+  function packBanner() {
+    const d = packPending(); if (!d) return '';
+    return `<div class="updbar"><div><b>Programma aggiornato</b><span>${esc(packName(d))}${d.updated ? ' · ' + esc(d.updated) : ''}</span></div><button class="btn red small" data-act="applyPackNew">Applica</button></div>`;
   }
   // ---------------------------------------------------------------- aggiornamenti (solo APK)
   function verNewer(a, b) {
@@ -382,7 +432,7 @@
     const inBlock = ps ? ps.routines.map(r => r.id) : [];
     const ordered = S.routines.slice().sort((a, b) => (inBlock.includes(b.id) - inBlock.includes(a.id)));
     const dateTxt = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' });
-    return `<div class="wrap">${updBanner()}<div class="between">${brand()}<span class="small muted">${esc(dateTxt)}</span></div>
+    return `<div class="wrap">${updBanner()}${packBanner()}<div class="between">${brand()}<span class="small muted">${esc(dateTxt)}</span></div>
       <div class="two"><div>
       <div class="lab" style="margin-top:30px;letter-spacing:0;text-transform:none;font-size:13px">Questa settimana</div>
       <div class="week">${days.map(d => `<div class="d ${doneOn(d) ? 'done' : ''} ${d === today ? 'today' : ''}"></div>`).join('')}</div>
@@ -871,7 +921,12 @@
         ${progState() ? (() => { const ps = progState(); return `<label class="f">Data di inizio</label><input type="date" data-prog-start="${ps.p.id}" value="${esc(ps.p.start)}">
           <div class="small muted" style="margin-top:8px">${ps.p.blocks.map((b, k) => `${k === ps.b ? '<b>' : ''}${esc(b.name || 'Blocco ' + (k + 1))} · ${b.weeks} settimane${k === ps.b ? '</b>' : ''}`).join('<br>')}</div>
           <p class="small muted">Per ripetere o saltare un blocco sposta la data di inizio.</p>`; })() : ''}` : '<p class="small muted">Nessun programma. Importa il file del programma che ti è stato mandato.</p>'}
-      <button class="btn block" style="margin-top:10px" data-act="importPack">Importa programma</button>
+      <button class="btn block" style="margin-top:10px" data-act="importPack">Importa programma da file</button>
+      <label class="f">Programma online (link privato)</label>
+      ${st.packUrl ? `<div class="card small" style="margin-top:6px"><b>Collegato</b>${st.packVersion ? ' · versione ' + esc(String(st.packVersion)) : ''}${st.packCheckedAt ? '<br><span class="muted">Ultimo controllo: ' + esc(new Date(st.packCheckedAt).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</span>' : ''}${packPending() ? '<br><b style="color:var(--red)">Nuova versione ' + esc(String(packPending().version)) + ' disponibile</b>' : ''}</div>
+      <div class="grid2" style="margin-top:10px">${packPending() ? '<button class="btn small red" data-act="applyPackNew">Applica</button>' : '<button class="btn small" data-act="checkPackNow">Controlla ora</button>'}<button class="btn small ghost" data-act="unlinkPack">Scollega</button></div>`
+      : `<input type="url" id="packUrl" placeholder="Incolla il link del gist" autocomplete="off"><button class="btn block" style="margin-top:10px" data-act="linkPack">Collega</button>
+      <p class="small muted">L’app controlla da sola se il programma cambia e ti avvisa nella home. Il link resta solo su questo dispositivo.</p>`}
       <div class="lab" style="margin-top:26px">Dati</div>
       <div class="stack" style="margin-top:10px"><button class="btn block" data-act="exportBackup">Esporta backup</button><button class="btn block" data-act="importBackup">Ripristina backup</button></div>
       <p class="small muted">${NAT ? 'Backup automatico a fine seduta e una volta a settimana in Documenti/Stretching (gli ultimi 8). ' : ''}Per passare i dati tra telefono e tablet: esporta il backup su uno e ripristinalo sull’altro.</p>
@@ -904,6 +959,7 @@
       if (i >= 0) { p.start = S.programs[i].start || p.start; S.programs[i] = p; } else S.programs.push(Object.assign({ start: todayISO() }, p, { start: p.start || todayISO() }));
     });
     if (d.activeProgram) S.activeProgram = d.activeProgram;
+    if (d.version != null && (d.version || 0) >= (S.settings.packVersion || 0)) { S.settings.packVersion = d.version; if (S.settings.packNew && (S.settings.packNew.version || 0) <= d.version) delete S.settings.packNew; }
     (d.theory || []).forEach(t => { const cur = S.theory.find(x => x.id === t.id); if (!cur) S.theory.push(t); else if (!cur.edited) Object.assign(cur, t); });
     migrate();
   }
@@ -956,6 +1012,22 @@
     newUser() { S = D.emptyState(''); save(true); start(); },
     importBackup() { importBackup(); },
     importPack() { importPack(); },
+    async linkPack() {
+      const u = ($('#packUrl') && $('#packUrl').value || '').trim();
+      if (!packSource(u)) return toast('Incolla il link del gist', 2500);
+      toast('Scarico il programma…', 1500);
+      let d; try { d = await fetchPack(u); } catch (e) { return toast('Non riesco a leggerlo: ' + e.message, 3500); }
+      if (!(await confirmBox('Collegare e importare “' + packName(d) + '”' + (d.version ? ' (versione ' + d.version + ')' : '') + '? Le routine del programma vengono aggiunte o aggiornate; le tue modifiche agli esercizi restano.', 'Collega'))) return;
+      S.settings.packUrl = u; S.settings.packCheckedAt = Date.now(); delete S.settings.packNew; S.settings.packVersion = 0;
+      applyPack(d); save(true); render(); toast('Programma collegato');
+    },
+    async applyPackNew() {
+      const d = packPending(); if (!d) return;
+      if (!(await confirmBox('Applicare la nuova versione di “' + packName(d) + '”? Le routine del programma vengono aggiornate; le tue modifiche agli esercizi e le sedute restano.', 'Applica'))) return;
+      applyPack(d); delete S.settings.packNew; save(true); render(); toast('Programma aggiornato');
+    },
+    checkPackNow() { checkPack(true).then(d => { render(); if (!d) toast('Il programma è già aggiornato'); }).catch(e => toast('Controllo non riuscito: ' + e.message, 3500)); },
+    async unlinkPack() { if (!(await confirmBox('Scollegare il programma online? Routine e sedute restano; l’app smette solo di controllare gli aggiornamenti.', 'Scollega'))) return; delete S.settings.packUrl; delete S.settings.packNew; delete S.settings.packCheckedAt; save(); render(); },
     goTests() { ui.tab = 'prog'; renderNav(); render(); window.scrollTo(0, 0); },
     async resetEx() {
       const id = $('#xId').value, def = D.exercisesMap()[id]; if (!def) return;
