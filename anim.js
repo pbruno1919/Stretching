@@ -7,7 +7,7 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const C = { skin: '#DEDBD5', far: '#C7C4BE', edge: '#67645E', hair: '#75726C', hairFar: '#67645E',
-    red: '#C8553D', redDark: '#8F361E', redLight: '#E6A08A', prop: '#A39E93', propEdge: '#8A857A', propLight: '#B9B4AA', wood: '#B9A688', woodEdge: '#7D6E57' };
+    red: '#F0735A', redDark: '#C24E37', redLight: '#F8B3A3', prop: '#A39E93', propEdge: '#8A857A', propLight: '#B9B4AA', wood: '#B9A688', woodEdge: '#7D6E57' };
   const D2R = Math.PI / 180;
   const LEN = { torso: 150, neck: 18, head: 60, thigh: 140, shin: 128, foot: 34, ua: 82, fa: 70, hand: 17 };
 
@@ -365,7 +365,7 @@
 
   // ---------------------------------------------------------------- stile "manichino" (0.4.2)
   // Omino stilizzato: arti semplici a capsula, articolazioni come cerniere interne, muscolo allungato in vermiglio.
-  const MQ = { ink: '#3A3935', far: '#B5B0A6', hinge: '#F4F1EA', hingeFar: '#E3DED3',
+  const MQ = { ink: '#24393C', far: '#B3C2C1', hinge: '#F7FAF9', hingeFar: '#E4ECEA',
     w: { torso: 44, neck: 15, thigh: 30, shin: 22, foot: 12, ua: 20, fa: 16, hand: 11, ftorso: 18 }, head: 27 };
   function Mannequin(parent, o) {
     o = o || {};

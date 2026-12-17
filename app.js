@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.4.4';
+  const VERSION = '0.5.0';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -89,6 +89,7 @@
   const famIcon = k => FAM[k].icon;
   const NAVI = {
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19.5" cy="17.5" r="2.5" fill="currentColor"/></svg>',
+    sch: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 13h8M8 17h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     lib: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 9.5h14M12 9.5v5.5M12 15l-4 6.5M12 15l4 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     prog: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 17h4v-4h4V9h4V5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>',
     teo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.5 4.8 6.5 4.5 3 5v13c3.5-.5 6.5-.2 9 1.5 2.5-1.7 5.5-2 9-1.5V5c-3.5-.5-6.5-.2-9 1.5zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
@@ -110,7 +111,7 @@
     return `<div class="brand"><span class="shp cerchio"></span><span class="shp quadrato"></span><span class="shp triangolo"></span><span class="w">stretching</span></div>`;
   }
   function logoSVG() {
-    return `<svg class="logo" viewBox="0 0 220 220" role="img" aria-label="Stretching"><rect width="220" height="220" rx="50" fill="#EFEBE3"/><rect x="38" y="104" width="78" height="78" fill="#6F7D5C"/><circle cx="148" cy="74" r="38" fill="#C8553D"/><path d="M116 104 L148 74" stroke="#262624" stroke-width="7" stroke-linecap="round"/><path d="M128 182 L158 182 L143 154 Z" fill="#D9A441"/></svg>`;
+    return `<svg class="logo" viewBox="0 0 220 220" role="img" aria-label="Stretching"><rect width="220" height="220" rx="50" fill="#F1F5F4"/><rect x="38" y="104" width="78" height="78" rx="20" fill="#F0735A"/><circle cx="148" cy="74" r="38" fill="#167271"/><path d="M116 104 L148 74" stroke="#1D2B2E" stroke-width="7" stroke-linecap="round"/><path d="M143 150 Q146 146 149 150 L162 176 Q164 182 158 182 H128 Q122 182 124 176 Z" fill="#F2BE45"/></svg>`;
   }
 
   // ---------------------------------------------------------------- routine: durata e passi della seduta
@@ -228,7 +229,8 @@
     });
   }
   new MutationObserver(() => mountAnims()).observe(document.documentElement, { childList: true, subtree: true });
-  document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.classList && d.classList.contains('famsec')) { ui.famClosed = ui.famClosed || {}; ui.famClosed[d.dataset.fam] = !d.open; } }, true);
+  document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.classList && d.classList.contains('famsec')) { ui.famClosed = ui.famClosed || {}; ui.famClosed[d.dataset.fam] = !d.open; }
+    if (d && d.classList && d.classList.contains('sblk')) { ui.schOpen = ui.schOpen || {}; ui.schOpen[d.dataset.sb] = d.open; } }, true);
   function start() {
     $('#nav').style.display = '';
     renderNav(); render(); registerSW(); nativeStart();
@@ -362,7 +364,7 @@
   }
 
   // ---------------------------------------------------------------- navigazione
-  const TABS = [['home', 'Routine', 'cerchio'], ['lib', 'Libreria', 'quadrato'], ['prog', 'Progressi', 'triangolo'], ['teo', 'Teoria', 'cerchio'], ['more', 'Altro', 'quadrato']];
+  const TABS = [['home', 'Oggi'], ['sch', 'Scheda'], ['prog', 'Progressi'], ['teo', 'Teoria'], ['more', 'Altro']];
   function renderNav() {
     $('#nav').innerHTML = TABS.map(([id, l]) => `<button class="${ui.tab === id ? 'on' : ''}" data-act="tab" data-tab="${id}"><span class="ni">${NAVI[id]}${id === 'more' && upd() ? '<i class="ndot"></i>' : ''}</span><span>${l}</span></button>`).join('');
   }
@@ -370,7 +372,8 @@
     document.body.classList.toggle('in-session', !!run);
     const m = $('#main');
     if (run) { m.innerHTML = viewSession(); paintSession(true); return; }
-    const v = { home: viewHome, lib: viewLib, prog: viewProg, teo: viewTheory, more: viewMore }[ui.tab];
+    if (ui.tab === 'lib') { ui.tab = 'sch'; ui.schPane = 'lib'; }
+    const v = { home: viewHome, sch: viewSch, prog: viewProg, teo: viewTheory, more: viewMore }[ui.tab] || viewHome;
     m.innerHTML = v();
   }
 
@@ -423,28 +426,88 @@
       <div class="pweeks">${Array.from({ length: B.weeks }, (_, k) => `<i class="${k + 1 < ps.week ? 'done' : k + 1 === ps.week ? 'cur' : ''}"></i>`).join('')}<span class="small">settimana ${ps.week} di ${B.weeks}${ps.over ? ' · programma finito' : ''}</span></div>
 </div>`;
   }
+  /** Colore della routine: A laguna, B lavanda, P giallo, le altre corallo. */
+  function rk(r) {
+    const t = (r && r.tag || '').toUpperCase();
+    if (t === 'A') return 'k1'; if (t === 'B') return 'k4'; if (t === 'P') return 'k3';
+    const i = S.routines.indexOf(r); return ['k1', 'k4', 'k2', 'k3'][(i < 0 ? 0 : i) % 4];
+  }
+  function rtag(r, cls) { return `<span class="rtag ${rk(r)} ${cls || ''}">${esc(r.tag || (r.name || '?').charAt(0).toUpperCase())}</span>`; }
+  /** Primo esercizio della routine (non di riscaldamento) che ha un'animazione: va nella miniatura del banner. */
+  function heroEx(r) {
+    const its = r.items.filter(it => !it.warm).concat(r.items.filter(it => it.warm));
+    const it = its.find(it => window.StretchAnim && StretchAnim.has(it.exId)); return it ? it.exId : null;
+  }
+  function afterNext(nx) {
+    const ps = progState(), main = rs => rs.filter(r => !r.extra);
+    const pool = ps && main(ps.routines).length ? main(ps.routines) : main(S.routines);
+    if (pool.length < 2) return null;
+    const i = pool.indexOf(nx); return i < 0 ? null : pool[(i + 1) % pool.length];
+  }
+  const durTxt = sec => { const m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + pad(m % 60) + '′' : m + '′'; };
   function viewHome() {
     if (ui.editing) return viewEditor();
     if (ui.routine) return viewRoutine(S.routines.find(r => r.id === ui.routine));
     const days = weekDays(), today = todayISO(), L = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
-    const nx = nextRoutine(), ps = progState();
-    const max = Math.max(1, ...S.routines.map(routineSec));
-    const inBlock = ps ? ps.routines.map(r => r.id) : [];
-    const ordered = S.routines.slice().sort((a, b) => (inBlock.includes(b.id) - inBlock.includes(a.id)));
+    const nx = nextRoutine(), ps = progState(), after = nx && afterNext(nx);
     const dateTxt = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric' });
-    return `<div class="wrap">${updBanner()}${packBanner()}<div class="between">${brand()}<span class="small muted">${esc(dateTxt)}</span></div>
-      <div class="two"><div>
-      <div class="lab" style="margin-top:30px;letter-spacing:0;text-transform:none;font-size:13px">Questa settimana</div>
-      <div class="week">${days.map(d => `<div class="d ${doneOn(d) ? 'done' : ''} ${d === today ? 'today' : ''}"></div>`).join('')}</div>
-      <div class="weekl">${days.map((d, i) => `<span class="${d === today ? 't' : ''}">${L[i]}</span>`).join('')}</div>
-      ${progCard(ps)}
-      ${nx ? `<div class="today"><span class="blob"></span><div class="lab">Oggi${ps && ps.routines.includes(nx) ? ' · ' + esc(ps.block.name || '') : ''}</div><h2>${nx.tag ? `<span class="rtag">${esc(nx.tag)}</span>` : ''}${esc(nx.name)}</h2>
-        <div class="between"><span class="small" style="color:var(--muted-d)">${nx.items.length} esercizi · ${Math.round(routineSec(nx) / 60)} min</span>
-        <button class="go" data-act="openRoutine" data-id="${nx.id}" aria-label="Apri ${esc(nx.name)}">${ICON.play.replace('currentColor', '#EFEBE3')}</button></div></div>` : ''}
-      </div><div>
-      <div class="between" style="margin-top:24px"><span class="small muted">Routine · la barra è la durata</span><button class="btn small ghost" data-act="newRoutine">+ Nuova</button></div>
-      ${routineLists(ps, max)}
-      </div></div></div>`;
+    const wkS = S.sessions.filter(x => days.includes(x.date)), wkSec = wkS.reduce((a, x) => a + (x.durationSec || 0), 0);
+    let hero = '';
+    if (nx) {
+      const sec = routineSec(nx), gs = routineGroups(nx).slice(0, 4), hx = heroEx(nx);
+      const where = ps && ps.routines.includes(nx) ? 'settimana ' + ps.week + ' di ' + ps.block.weeks : 'a rotazione';
+      hero = `<button class="hero" data-act="openRoutine" data-id="${nx.id}" aria-label="Apri ${esc(nx.name)}">
+        <div class="hl">Oggi · ${where}</div>
+        <div class="hrow"><div><div class="ht">${nx.tag ? `<span class="rtag">${esc(nx.tag)}</span> ` : ''}${esc(nx.name)}</div><div class="hm">${nx.items.length} esercizi · ${Math.round(sec / 60)} min</div></div>
+          ${hx ? `<div class="htile anim-slot" data-anim="${hx}" data-still="1"></div>` : ''}</div>
+        ${gs.length ? `<div class="hchips">${gs.map(([g, v]) => `<span>${esc(GNAME[g])} ${Math.max(1, Math.round(v / 60))}′</span>`).join('')}</div>` : ''}
+        <div class="hgo"><span>Tocca per iniziare</span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div></button>`;
+    } else hero = `<button class="hero free" data-act="tab" data-tab="sch"><div class="hl">Oggi</div><div class="ht" style="margin-top:6px">Nessuna routine</div><div class="hm">Creane una o importa il programma dalla Scheda</div><div class="hgo"><span>Vai alla Scheda</span></div></button>`;
+    const check = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const week = `<div class="ocard"><div class="oh"><b>Questa settimana</b><span>${wkS.length ? nUnit(wkS.length, 'seduta', 'sedute') + ' · ' + durTxt(wkSec) : 'ancora nessuna seduta'}</span></div>
+      <div class="wk">${days.map((d, i) => { const dn = doneOn(d); return `<div class="dc"><span class="dl">${L[i]}</span><span class="dn ${dn ? 'done' : ''} ${d === today ? 'tdy' : ''}">${dn ? check : +d.slice(8)}</span></div>`; }).join('')}</div></div>`;
+    let prog = '';
+    if (ps) {
+      const B = ps.block, nb = ps.p.blocks[ps.b + 1];
+      prog = `<div class="ocard"><div class="oh"><b>${esc(ps.p.name)}</b><span>blocco ${ps.b + 1} di ${ps.p.blocks.length}</span></div>
+        <div class="pn">${esc(B.name || 'Blocco ' + (ps.b + 1))}</div>
+        <div class="pbar">${Array.from({ length: B.weeks }, (_, k) => `<i class="${k + 1 < ps.week ? 'done' : k + 1 === ps.week ? 'cur' : ''}"></i>`).join('')}</div>
+        <div class="ps">settimana ${ps.week} di ${B.weeks}${ps.over ? ' · programma finito' : nb ? ' · poi “' + esc(nb.name || 'Blocco ' + (ps.b + 2)) + '”' : ''}</div></div>`;
+    }
+    const nxt = after ? `<button class="nextr" data-act="openRoutine" data-id="${after.id}">${rtag(after)}<div><div class="nn">Prossima: ${esc(after.name)}</div><div class="ns">${Math.round(routineSec(after) / 60)} min · ${routineGroups(after).slice(0, 3).map(([g]) => esc(GNAME[g]).toLowerCase()).join(', ')}</div></div><span class="arr">›</span></button>` : '';
+    return `<div class="wrap">${updBanner()}${packBanner()}<div class="ohead">${brand()}<span class="small muted">${esc(dateTxt)}</span></div>
+      <div class="two oggi"><div>${hero}</div><div>${week}${prog}${nxt}</div></div></div>`;
+  }
+  /** Scheda: programma a blocchi con le routine, e la libreria degli esercizi. */
+  function viewSch() {
+    if (ui.editing) return viewEditor();
+    if (ui.routine) return viewRoutine(S.routines.find(r => r.id === ui.routine));
+    const pane = ui.schPane === 'lib' ? 'lib' : 'prog', ps = progState();
+    const seg = `<div class="seg"><button class="${pane === 'prog' ? 'on' : ''}" data-act="schPane" data-p="prog">Programma</button><button class="${pane === 'lib' ? 'on' : ''}" data-act="schPane" data-p="lib">Libreria</button></div>`;
+    const head = `<div class="ohead">${brand().replace('>stretching<', '>Scheda<')}<span class="small muted">${ps ? esc(ps.p.name) : ''}</span></div>`;
+    if (pane === 'lib') return viewLib().replace('<div class="wrap">', `<div class="wrap">${head}${seg}`);
+    const max = Math.max(1, ...S.routines.map(routineSec));
+    const p = ps && ps.p, used = new Set();
+    let html = '';
+    if (p) p.blocks.forEach((B, k) => {
+      const rs = (B.routines || []).map(id => S.routines.find(r => r.id === id)).filter(Boolean); rs.forEach(r => used.add(r.id));
+      const cur = k === ps.b, open = ui.schOpen && k in ui.schOpen ? ui.schOpen[k] : cur;
+      html += `<details class="sblk" data-sb="${k}" ${open ? 'open' : ''}><summary><div><b>${esc(B.name || 'Blocco ' + (k + 1))}</b><div class="bs">${B.weeks} settimane</div></div>${cur ? `<span class="pill">in corso · sett. ${ps.week}</span>` : k < ps.b ? '<span class="pill ok">fatto</span>' : ''}</summary>
+        ${rs.map(r => srow(r, max)).join('') || '<div class="empty">Nessuna routine</div>'}</details>`;
+    });
+    const free = S.routines.filter(r => !used.has(r.id));
+    if (free.length) html += `<details class="sblk" data-sb="altre" ${!p || (ui.schOpen && ui.schOpen.altre) ? 'open' : ''}><summary><div><b>${p ? 'Altre routine' : 'Le tue routine'}</b><div class="bs">${nUnit(free.length, 'routine', 'routine')}</div></div></summary>${free.map(r => srow(r, max)).join('')}</details>`;
+    if (!S.routines.length) html = '<div class="empty">Nessuna routine. Creane una o importa il programma da Altro.</div>';
+    const libEx = Object.values(S.exercises).length, lx = ['glutei_piccione_blocco', 'fem_pike_seduto', 'anca_couch'].find(id => window.StretchAnim && StretchAnim.has(id));
+    return `<div class="wrap">${head}${seg}${html}
+      <button class="libteaser" data-act="schPane" data-p="lib">${lx ? `<div class="lt anim-slot" data-anim="${lx}" data-still="1"></div>` : ''}<div><b>Libreria</b><div class="bs">${libEx} esercizi divisi per muscolo</div></div><span class="arr">›</span></button>
+      <button class="newr" data-act="newRoutine">+ Nuova routine</button></div>`;
+  }
+  function srow(r, max) {
+    const sec = routineSec(r), its = r.items.filter(it => !it.warm), shown = its.slice(0, its.length > 5 ? 4 : 5);
+    return `<button class="srr" data-act="openRoutine" data-id="${r.id}"><div class="rtop">${rtag(r)}<div class="rn">${esc(r.name)}${r.extra ? '<small> · facoltativa</small>' : ''}</div><span class="rm">${Math.round(sec / 60)}′</span></div>
+      <div class="kbar"><i class="${rk(r)}" style="width:${Math.max(6, sec / max * 100)}%"></i></div>
+      <div class="th">${shown.map(it => `<div class="anim-slot" data-anim="${it.exId}" data-still="1"></div>`).join('')}${its.length > shown.length ? `<span class="more">+${its.length - shown.length}</span>` : ''}</div></button>`;
   }
   function rrow(r, max) {
     const sec = routineSec(r);
@@ -516,9 +579,9 @@
         </div></div>`;
     };
     const warm = r.items.map((it, i) => [it, i]).filter(([it]) => it.warm), main = r.items.map((it, i) => [it, i]).filter(([it]) => !it.warm);
-    return `<div class="wrap rview"><button class="btn small ghost" data-act="backHome">← Routine</button>
+    return `<div class="wrap rview"><button class="btn small ghost" data-act="backHome">← ${ui.tab === 'sch' ? 'Scheda' : 'Oggi'}</button>
       ${inProg ? `<div class="lab" style="margin-top:20px">${esc(ps.block.name || 'Blocco ' + (ps.b + 1))} · settimana ${ps.week} di ${ps.block.weeks}</div>` : ''}
-      <h1 style="font-size:32px;margin-top:6px">${r.tag ? `<span class="rtag big">${esc(r.tag)}</span>` : ''}${esc(r.name)}</h1>
+      <h1 style="font-size:32px;margin-top:6px">${r.tag ? `<span class="rtag big ${rk(r)}">${esc(r.tag)}</span>` : ''}${esc(r.name)}</h1>
       <p class="muted" style="margin:6px 0 0">${active.items.length} esercizi · circa ${Math.round(sec / 60)} minuti${skip.size ? ` · ${skip.size} saltati oggi` : ''}</p>
       <div class="gchips">${groups.map(([g, v]) => `<span>${esc(GNAME[g])} <b>${Math.max(1, Math.round(v / 60))}′</b></span>`).join('')}</div>
       ${warm.length ? `<div class="lab sect">Riscaldamento</div>${warm.map(([it, i]) => card(it, i)).join('')}<div class="lab sect">Allungamenti</div>` : ''}
@@ -789,7 +852,7 @@
     const wide = window.innerWidth >= 760;
     if (wide && (!ui.ex || !xs.find(e => e.id === ui.ex))) ui.ex = xs[0] ? xs[0].id : null;
     return `<div class="wrap"><div class="two lib"><div class="stick">
-        <div class="between"><h1 style="font-size:28px">Libreria</h1><span class="small muted">tocca un muscolo</span></div>
+        <div class="between"><span class="small muted">Tocca un muscolo per vedere i suoi esercizi</span></div>
         <div class="mapcard">${figure(S.settings.body === 'f' ? femalize(FRONT) : FRONT, 'DAVANTI')}${figure(S.settings.body === 'f' ? femalize(BACK) : BACK, 'DIETRO')}</div>
       </div><div>
         <div class="ghead"><h2>${esc(GNAME[ui.group])}</h2><span class="small muted">${xs.length === 1 ? '1 esercizio' : xs.length + ' esercizi'}</span></div>
@@ -1006,6 +1069,8 @@
   // ---------------------------------------------------------------- azioni
   const A = {
     tab(el) { ui.tab = el.dataset.tab; ui.routine = null; ui.editing = null; ui.theory = null; renderNav(); render(); window.scrollTo(0, 0); },
+    schPane(el) { ui.schPane = el.dataset.p; ui.routine = null; ui.editing = null; render(); window.scrollTo(0, 0); },
+    openLib() { ui.tab = 'sch'; ui.schPane = 'lib'; ui.routine = null; ui.editing = null; renderNav(); render(); window.scrollTo(0, 0); },
     closeModal() { if (confirmRes) { const r = confirmRes; confirmRes = null; closeModal(); r(false); } else closeModal(); },
     confirmYes() { const r = confirmRes; confirmRes = null; closeModal(); r && r(true); },
     confirmNo() { const r = confirmRes; confirmRes = null; closeModal(); r && r(false); },
@@ -1081,7 +1146,7 @@
     pickGroup(el) { tap(); ui.group = el.dataset.g; ui.ex = null; render(); },
     openEx(el) {
       const id = el.dataset.id;
-      if (ui.tab === 'lib' && window.innerWidth >= 760) { ui.ex = id; render(); return; }
+      if (ui.tab === 'sch' && ui.schPane === 'lib' && !ui.routine && !ui.editing && window.innerWidth >= 760) { ui.ex = id; render(); return; }
       openModal(exSheet(id, true), true);
     },
     newEx() { closeModal(); exEditor(null); },
