@@ -543,3 +543,9 @@ body.in-session { background: var(--sess2); }
 .snote[hidden] { display: none; }
 .snote { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
 .snote.open { display: block; -webkit-line-clamp: unset; }
+
+/* 0.5.2 — scelta del programma da seguire */
+.ppick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -4px 0 14px; padding: 2px; }
+.ppick::-webkit-scrollbar { display: none; }
+.ppick button { flex: none; border: 0; border-radius: 99px; padding: 9px 15px; font: inherit; font-size: 14px; background: var(--card-bg); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; white-space: nowrap; }
+.ppick button.on { background: var(--c1); color: #fff; font-weight: 700; box-shadow: 0 6px 14px -8px var(--c1); }

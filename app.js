@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.5.1';
+  const VERSION = '0.5.2';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -449,6 +449,13 @@
     const i = pool.indexOf(nx); return i < 0 ? null : pool[(i + 1) % pool.length];
   }
   const durTxt = sec => { const m = Math.round(sec / 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + pad(m % 60) + '′' : m + '′'; };
+  /** Nome breve del programma per i pulsanti di scelta. */
+  const progShort = p => p.short || p.name.replace(/^Libro · /, 'Libro ').replace(/^Libro (\w)/, (m, c) => 'Libro ' + c.toLowerCase());
+  /** Pulsanti per scegliere il programma da seguire (solo se ce n'è più di uno). Ogni programma tiene la sua settimana e la sua alternanza A/B. */
+  function progPick() {
+    const ps = S.programs || []; if (ps.length < 2) return '';
+    return `<div class="ppick" role="radiogroup" aria-label="Programma da seguire">${ps.map(p => `<button role="radio" aria-checked="${p.id === S.activeProgram}" class="${p.id === S.activeProgram ? 'on' : ''}" data-act="setProg" data-id="${p.id}">${esc(progShort(p))}</button>`).join('')}</div>`;
+  }
   function viewHome() {
     if (ui.editing) return viewEditor();
     if (ui.routine) return viewRoutine(S.routines.find(r => r.id === ui.routine));
@@ -459,7 +466,7 @@
     let hero = '';
     if (nx) {
       const sec = routineSec(nx), gs = routineGroups(nx).slice(0, 4), hx = heroEx(nx);
-      const where = ps && ps.routines.includes(nx) ? 'settimana ' + ps.week + ' di ' + ps.block.weeks : 'a rotazione';
+      const where = ps && ps.routines.includes(nx) ? (S.programs.length > 1 ? esc(progShort(ps.p)) + ' · ' : '') + 'settimana ' + ps.week + ' di ' + ps.block.weeks : 'a rotazione';
       hero = `<button class="hero" data-act="openRoutine" data-id="${nx.id}" aria-label="Apri ${esc(nx.name)}">
         <div class="hl">Oggi · ${where}</div>
         <div class="hrow"><div><div class="ht">${nx.tag ? `<span class="rtag">${esc(nx.tag)}</span> ` : ''}${esc(nx.name)}</div><div class="hm">${nx.items.length} esercizi · ${Math.round(sec / 60)} min</div></div>
@@ -480,7 +487,7 @@
     }
     const nxt = after ? `<button class="nextr" data-act="openRoutine" data-id="${after.id}">${rtag(after)}<div><div class="nn">Prossima: ${esc(after.name)}</div><div class="ns">${Math.round(routineSec(after) / 60)} min · ${routineGroups(after).slice(0, 3).map(([g]) => esc(GNAME[g]).toLowerCase()).join(', ')}</div></div><span class="arr">›</span></button>` : '';
     return `<div class="wrap">${updBanner()}${packBanner()}<div class="ohead">${brand()}<span class="small muted">${esc(dateTxt)}</span></div>
-      <div class="two oggi"><div>${hero}</div><div>${week}${prog}${nxt}</div></div></div>`;
+      ${progPick()}<div class="two oggi"><div>${hero}</div><div>${week}${prog}${nxt}</div></div></div>`;
   }
   /** Scheda: programma a blocchi con le routine, e la libreria degli esercizi. */
   function viewSch() {
@@ -503,7 +510,7 @@
     if (free.length) html += `<details class="sblk" data-sb="altre" ${!p || (ui.schOpen && ui.schOpen.altre) ? 'open' : ''}><summary><div><b>${p ? 'Altre routine' : 'Le tue routine'}</b><div class="bs">${nUnit(free.length, 'routine', 'routine')}</div></div></summary>${free.map(r => srow(r, max)).join('')}</details>`;
     if (!S.routines.length) html = '<div class="empty">Nessuna routine. Creane una o importa il programma da Altro.</div>';
     const libEx = Object.values(S.exercises).length, lx = ['glutei_piccione_blocco', 'fem_pike_seduto', 'anca_couch'].find(id => window.StretchAnim && StretchAnim.has(id));
-    return `<div class="wrap">${head}${seg}${html}
+    return `<div class="wrap">${head}${seg}${progPick()}${html}
       <button class="libteaser" data-act="schPane" data-p="lib">${lx ? `<div class="lt anim-slot" data-anim="${lx}" data-still="1"></div>` : ''}<div><b>Libreria</b><div class="bs">${libEx} esercizi divisi per muscolo</div></div><span class="arr">›</span></button>
       <button class="newr" data-act="newRoutine">+ Nuova routine</button></div>`;
   }
@@ -1076,6 +1083,7 @@
     tab(el) { ui.tab = el.dataset.tab; ui.routine = null; ui.editing = null; ui.theory = null; renderNav(); render(); window.scrollTo(0, 0); },
     toggleSNote(el) { el.classList.toggle('open'); },
     schPane(el) { ui.schPane = el.dataset.p; ui.routine = null; ui.editing = null; render(); window.scrollTo(0, 0); },
+    setProg(el) { if (S.activeProgram === el.dataset.id) return; S.activeProgram = el.dataset.id; ui.skip = null; save(); render(); },
     openLib() { ui.tab = 'sch'; ui.schPane = 'lib'; ui.routine = null; ui.editing = null; renderNav(); render(); window.scrollTo(0, 0); },
     closeModal() { if (confirmRes) { const r = confirmRes; confirmRes = null; closeModal(); r(false); } else closeModal(); },
     confirmYes() { const r = confirmRes; confirmRes = null; closeModal(); r && r(true); },
