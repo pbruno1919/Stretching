@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.5.0';
+  const VERSION = '0.5.1';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -75,6 +75,8 @@
   }
   const ex = id => S.exercises[id];
   const exName = id => (ex(id) ? ex(id).name : id);
+  /** Nome mostrato per una voce della routine: il titolo proprio della voce (es. dal programma del libro) o il nome dell'esercizio. */
+  const itName = it => (it && it.title) || exName(it && it.exId);
   const SHAPES = { cerchio: 'tenute', quadrato: 'mobilità', triangolo: 'respiro e rilassamento' };
   /* Famiglie degli esercizi: statico a respiri, statico a tempo, PNF, mobilità dinamica. */
   const FAM = {
@@ -155,6 +157,8 @@
             if (p.t === 'pnf') { if (pnf) pnfBlock(x, p.label); else holdBr(x, p.n || itemReps(it), p.label || 'Tenuta'); }
             else if (p.t === 'breath') holdBr(x, p.n, p.label || 'Tenuta');
             else if (p.t === 'reps') reps(x, p.n, p.label || 'Ripetizioni');
+            else if (p.t === 'contract') B(x, { kind: 'contract', unit: 's', sec: p.n, ph: p.label || 'Contrai', cue: 'Spingi contro l’appoggio, senza muoverti' });
+            else if (p.t === 'antag') B(x, { kind: 'antag', unit: 's', sec: p.n, ph: p.label || 'Antagonista', cue: 'Contrai il muscolo opposto: portati più in là' });
             else B(x, { kind: 'hold', unit: 's', sec: p.n, ph: p.label || 'Tenuta', cue: '' });
           });
           else if (pnf) pnfBlock(x);
@@ -549,7 +553,7 @@
     buildSteps(r).forEach(st => { if (st.kind === 'prep' || st.kind === 'rest') return; const e = ex(st.exId); if (e) g[e.group] = (g[e.group] || 0) + st.sec; });
     return Object.entries(g).sort((a, b) => b[1] - a[1]);
   }
-  function phaseLine(p) { return p.t === 'pnf' ? (p.label || 'PNF') : p.n + (p.t === 'breath' ? ' resp' : p.t === 'reps' ? '×' : '″') + ' ' + (p.label || '').toLowerCase(); }
+  function phaseLine(p) { return p.t === 'pnf' ? (p.label || 'PNF') : p.t === 'contract' ? 'PNF ' + p.n + '″' : p.t === 'antag' ? 'antagonista ' + p.n + '″' : p.n + (p.t === 'breath' ? ' resp' : p.t === 'reps' ? '×' : '″') + ' ' + (p.label || '').toLowerCase(); }
   function itemLine(it) {
     const e = ex(it.exId); if (!e) return '';
     const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it);
@@ -571,7 +575,7 @@
       return `<div class="rcard ${off ? 'off' : ''}">
         <div class="thumb anim-slot light" data-anim="${it.exId}" data-still="1" data-act="zoomAnim" data-ex="${it.exId}" role="button" aria-label="Ingrandisci l’animazione"><span class="zoomhint" aria-hidden="true"></span></div>
         <div class="rc-body"><div class="rc-top"><span class="n">${pad(i + 1)}</span>${famIcon(fam)}<span class="fam-l">${FAM[fam].short}</span></div>
-          <div class="nm">${esc(exName(it.exId))}</div>
+          <div class="nm">${esc(itName(it))}</div>${it.note ? `<div class="booknote">${esc(it.note)}</div>` : ''}
           <div class="sub">${esc(h.main)}</div>${h.pnf ? `<div class="sub pnfl">${esc(h.pnf)}</div>` : ''}
           <details><summary>Come si fa</summary><div class="txt">${e && e.descr ? esc(e.descr) : esc((e && e.how) || '')}</div>
             ${e && e.cues && e.cues.length ? `<ol>${e.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
@@ -600,7 +604,7 @@
       ${r.items.map((it, i) => {
         const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it);
         const canPnf = phases ? phases.some(p => p.t === 'pnf') : mode !== 'reps';
-        return `<div class="edit-item"><div class="between"><b style="font-weight:500">${pad(i + 1)} · ${esc(exName(it.exId))}</b>
+        return `<div class="edit-item"><div class="between"><b style="font-weight:500">${pad(i + 1)} · ${esc(itName(it))}</b>
           <div class="row" style="gap:4px"><button class="btn small icon ghost" data-act="mvItem" data-i="${i}" data-d="-1" aria-label="Su">↑</button><button class="btn small icon ghost" data-act="mvItem" data-i="${i}" data-d="1" aria-label="Giù">↓</button><button class="btn small icon ghost" data-act="rmItem" data-i="${i}" aria-label="Rimuovi">${ICON.x}</button></div></div>
           ${phases ? `<div class="phases">${phases.map((p, j) => `<div class="phr"><span>${esc(p.label || '')}${p.t === 'pnf' ? ' · PNF' : ''}</span>${p.t === 'pnf' ? '' : `<input type="number" inputmode="numeric" data-ph="${i}" data-pj="${j}" value="${p.n}"><small>${p.t === 'breath' ? 'resp' : p.t === 'reps' ? 'rip.' : 's'}</small>`}</div>`).join('')}</div>` : `
           <div class="nums"><div><small>Conta</small><select data-it="${i}" data-k="mode"><option value="time" ${mode === 'time' ? 'selected' : ''}>secondi</option><option value="breath" ${mode === 'breath' ? 'selected' : ''}>respiri</option><option value="reps" ${mode === 'reps' ? 'selected' : ''}>ripetizioni</option></select></div>
@@ -677,7 +681,7 @@
     if (!NAT) return;
     const s = run && run.steps[run.i], n = run && run.steps[run.i + 1];
     if (!s || run.paused) return NAT.setRest(null);
-    NAT.setRest({ end: run.end, title: n ? n.ph : 'Routine finita', label: n ? exName(n.exId) : run.r.name, enabled: !!S.settings.notify });
+    NAT.setRest({ end: run.end, title: n ? n.ph : 'Routine finita', label: n ? itName(run.r.items[n.item]) : run.r.name, enabled: !!S.settings.notify });
   }
   function addGroupTime(s, secs) {
     if (!(s.kind === 'hold' || s.kind === 'contract' || s.kind === 'relax' || s.kind === 'antag' || s.kind === 'mob')) return;
@@ -713,10 +717,10 @@
     if (run.done) return viewDone();
     return `<div class="sess" id="sess">${itemSegs()}
       <div class="top"><span id="sCount"></span><button data-act="stopAsk" aria-label="Interrompi">${ICON.x}</button></div>
-      <div class="left"><h2 id="sTitle"></h2><div class="meta"><span class="side" id="sSide"></span><span class="sets" id="sSets"></span></div>
+      <div class="left"><h2 id="sTitle"></h2><div class="snote" id="sNote" data-act="toggleSNote" role="button" aria-label="Mostra tutta l’indicazione" hidden></div><div class="meta"><span class="side" id="sSide"></span><span class="sets" id="sSets"></span></div>
         <div class="anim-slot" id="sAnim">Animazione della posizione</div></div>
       <div class="right">
-        <div class="timer" id="sTimer"><svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="144" fill="none" stroke="#3A3935" stroke-width="10"/><circle id="sArc" cx="150" cy="150" r="144" fill="none" stroke="#C8553D" stroke-width="10" stroke-dasharray="905" stroke-dashoffset="905" transform="rotate(-90 150 150)"/></svg>
+        <div class="timer" id="sTimer"><svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="144" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10"/><circle id="sArc" cx="150" cy="150" r="144" fill="none" stroke="#F0735A" stroke-linecap="round" stroke-width="10" stroke-dasharray="905" stroke-dashoffset="905" transform="rotate(-90 150 150)"/></svg>
           <div class="breath" id="sBreath"></div><div class="num"><b id="sNum">–</b><span id="sOf"></span></div></div>
         <div class="phase"><div class="ph" id="sPh"></div><div class="cue" id="sCue"></div></div>
         <div class="ctrls"><button data-act="sPrev" aria-label="Indietro">${ICON.prev.replace('currentColor', '#EFEBE3')}</button><button class="main" data-act="sPause" id="sPauseBtn" aria-label="Pausa">${ICON.pause}</button><button data-act="sNext" aria-label="Avanti">${ICON.next.replace('currentColor', '#EFEBE3')}</button></div>
@@ -732,7 +736,8 @@
       if (!$('#sess')) { $('#main').innerHTML = viewSession(); }
       const segs = $('#sess .segs'); if (segs) segs.outerHTML = itemSegs();
       $('#sCount').textContent = (s.item + 1) + ' di ' + run.r.items.length + ' · ' + run.r.name;
-      $('#sTitle').textContent = e ? e.name : '';
+      $('#sTitle').textContent = it ? itName(it) : (e ? e.name : '');
+      const sn = $('#sNote'); if (sn) { sn.textContent = (it && it.note) || ''; sn.hidden = !(it && it.note); }
       const sa = $('#sAnim');
       if (sa && sa.dataset.cur !== s.exId) { sa.dataset.cur = s.exId; sa.dataset.anim = s.exId; sa.removeAttribute('data-mounted'); sa.classList.remove('has-anim'); sa.textContent = 'Animazione della posizione'; mountAnims(sa.parentNode); }
       if (sa) sa.classList.toggle('mirror', s.side === 2);
@@ -748,7 +753,7 @@
       $('#sPauseBtn').innerHTML = run.paused ? ICON.resume : ICON.pause;
       $('#sPauseBtn').setAttribute('aria-label', run.paused ? 'Riprendi' : 'Pausa');
       const n = run.steps.slice(run.i + 1).find(x => x.item !== s.item);
-      $('#sNext').innerHTML = n ? `<span class="lbl">Poi</span><span>${esc(exName(n.exId))}</span>` : '<span class="lbl">Ultima posizione</span><span></span>';
+      $('#sNext').innerHTML = n ? `<span class="lbl">Poi</span><span>${esc(itName(run.r.items[n.item]))}</span>` : '<span class="lbl">Ultima posizione</span><span></span>';
     }
     $('#sNum').textContent = s.unit === 'resp' ? Math.min(s.n, Math.ceil(left / breathSec())) : s.unit === 'rep' ? Math.min(s.n, Math.ceil(left / repSec())) : Math.ceil(left);
     const a = $('#sArc'); if (a) a.setAttribute('stroke-dashoffset', String(905 * (left / s.sec)));
@@ -1021,7 +1026,7 @@
       const i = S.programs.findIndex(x => x.id === p.id);
       if (i >= 0) { p.start = S.programs[i].start || p.start; S.programs[i] = p; } else S.programs.push(Object.assign({ start: todayISO() }, p, { start: p.start || todayISO() }));
     });
-    if (d.activeProgram) S.activeProgram = d.activeProgram;
+    if (d.activeProgram && !(S.programs || []).some(p => p.id === S.activeProgram)) S.activeProgram = d.activeProgram;
     if (d.version != null && (d.version || 0) >= (S.settings.packVersion || 0)) { S.settings.packVersion = d.version; if (S.settings.packNew && (S.settings.packNew.version || 0) <= d.version) delete S.settings.packNew; }
     (d.theory || []).forEach(t => { const cur = S.theory.find(x => x.id === t.id); if (!cur) S.theory.push(t); else if (!cur.edited) Object.assign(cur, t); });
     migrate();
@@ -1069,6 +1074,7 @@
   // ---------------------------------------------------------------- azioni
   const A = {
     tab(el) { ui.tab = el.dataset.tab; ui.routine = null; ui.editing = null; ui.theory = null; renderNav(); render(); window.scrollTo(0, 0); },
+    toggleSNote(el) { el.classList.toggle('open'); },
     schPane(el) { ui.schPane = el.dataset.p; ui.routine = null; ui.editing = null; render(); window.scrollTo(0, 0); },
     openLib() { ui.tab = 'sch'; ui.schPane = 'lib'; ui.routine = null; ui.editing = null; renderNav(); render(); window.scrollTo(0, 0); },
     closeModal() { if (confirmRes) { const r = confirmRes; confirmRes = null; closeModal(); r(false); } else closeModal(); },

@@ -535,3 +535,11 @@ body.in-session { background: var(--sess2); }
   .hero .htile { width: 130px; height: 130px; }
 }
 @media (min-width: 760px) { .two.oggi > div > .ocard:first-child { margin-top: 0; } }
+
+/* 0.5.1 — indicazioni del programma (libro) evidenziate come col pennarello */
+.booknote { margin-top: 6px; padding: 7px 10px; border-radius: 10px; background: #FFF1B8; box-shadow: inset 3px 0 0 var(--c3); color: #3A3110; font-size: 13.5px; line-height: 1.4; white-space: pre-line; }
+.rcard.off .booknote { opacity: .5; }
+.snote { margin: 8px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 241, 184, .16); box-shadow: inset 3px 0 0 var(--c3); color: #FFF1B8; font-size: 14px; line-height: 1.4; white-space: pre-line; }
+.snote[hidden] { display: none; }
+.snote { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.snote.open { display: block; -webkit-line-clamp: unset; }
