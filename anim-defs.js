@@ -38,11 +38,19 @@
     const base = (kL, kR, torso, extra) => Object.assign({ root: at(0, -100), torso: torso || 0, tk: .8,
       legL: { ankle: at(-82, -9), knee: kL, ft: 235, fk: .55 }, legR: { ankle: at(82, -9), knee: kR, ft: 125, fk: .55 },
       armL: { ik: ['mix', 'pelvis', 'sh', .66, -9, 0] }, armR: { ik: ['mix', 'pelvis', 'sh', .66, 9, 0] } }, extra || {});
-    const N = base(at(-106, -118), at(106, -118));
-    D.add_squat_drill = { view: 'front', ghost: -1,
-      keys: [[N, 1.2, .5], [base(at(-140, -104), at(100, -120)), 1.4, .6], [N, 1.2, .2], [base(at(-100, -120), at(140, -104)), 1.4, .6],
-        [N, 1.2, .3], [base(at(-112, -112), at(104, -122), -14, { root: at(-10, -102) }), 1.8, .3], [base(at(-104, -122), at(112, -112), 14, { root: at(10, -102) }), 2.2, .3], [N, 1.6, .5]],
+    const N = base(at(-106, -118), at(106, -118)), O = base(at(-136, -104), at(136, -104), 0, { root: at(0, -92) });
+    D.add_squat_drill = { view: 'front', ghost: 1,
+      keys: [[N, 1.2, .4], [base(at(-142, -104), at(102, -120), -4), 1.4, .6], [N, 1.2, .2], [base(at(-102, -120), at(142, -104), 4), 1.4, .6], [N, 1.2, .2], [O, 1.6, 1.6]],
       muscles: [M.addL(.85), M.addR(.85)] };
+    D.add_ginocchia_fuori = { view: 'front', ghost: 1, keys: [[N, 1.4, .3], [O, 1.8, .8], [N, 1.4, .2], [O, 1.8, 1.8]], muscles: [M.addL(), M.addR()] };
+    D.add_ginocchia_pnf = { view: 'front', ghost: 1, keys: [[N, 1.6, .8], [O, 2.6, 3]], muscles: [M.addL(), M.addR()] };
+  }
+  {
+    const P = (x, y, torso, arch, head) => ({ root: at(x, y), torso, arch, head, legN: { ik: at(6, -9), ft: 90 }, legF: { ik: at(0, -9), ft: 90 },
+      armN: { ik: at(34, -20) }, armF: { ik: at(28, -20) } });
+    D.add_squat_rolls = { view: 'side', ghost: 0,
+      keys: [[P(-62, -66, 40, -46, 34), 1.8, 1], [P(-56, -72, 34, 22, -18), 2.2, 1.2]],
+      muscles: [M.low()] };
   }
   D.polp_falso_affondo = { view: 'side', mat: [-140, 150], ghost: 1,
     keys: [[{ root: at(-38, -150), torso: 0, legN: { ik: at(76, -9), ft: 90 }, legF: { th: at(-78, -14), sh: -92, ft: -96 }, armN: { ik: ['kneeN', -6, -16] }, armF: { ik: ['kneeN', -12, -12] } }, 1.4, .3],
@@ -116,10 +124,16 @@
       muscles: [M.quad(), M.flexT(), M.flexB()], props: (J, b) => b.wall('w', -64, -560) };
     D.anca_band = Object.assign({}, D.anca_couch, { props: (J, b, fr) => { b.wall('w', -64, -560); b.barsSide('post', 330, -300); fr.band('band', add(J.pelvis, [4, 10]), [330, -150]); } });
   }
-  D.glutei_panca = { view: 'side', ghost: 1,
-    keys: [[{ root: at(112, -150), torso: 12, legN: { th: at(212, -112), sh: 250, shK: .42, ft: 205 }, legF: { ik: at(-170, -9), ft: 96 }, armN: { ik: at(236, -104) }, armF: { ik: at(230, -104) } }, 1.4, .5],
-      [{ root: at(96, -132), torso: 72, head: 8, legN: { th: at(212, -112), sh: 250, shK: .42, ft: 205 }, legF: { ik: at(-170, -9), ft: 96 }, armN: { ik: at(268, -104) }, armF: { ik: at(262, -104) } }, 2.6, 3]],
-    muscles: [M.glute(), { seg: 'thighN', t: [-.04, .3], k: [-1.03, -.2] }], props: (J, b) => b.bench('b', 40, 280, -96) };
+  {
+    const P = (x, y, torso, knee, sh, ft, hand) => ({ root: at(x, y), torso, head: -torso * .5, legN: { th: knee, sh, ft }, legF: { th: at(150, -137), sh: at(150, -9), ft: 90 }, armN: { ik: hand }, armF: { ik: hand } });
+    D.anca_buttock = { view: 'side', mat: [-290, 200], ghost: 0,
+      keys: [[P(18, -98, 34, at(-96, -14), -92, -96, at(112, -12)), 1.4, .6], [P(24, -76, 47, at(-94, -14), -90, -184, at(118, -12)), 2, .8], [P(24, -74, 47, at(-230, -14), at(-230, -14), -184, at(118, -12)), 2.4, 3]],
+      muscles: [M.flexT(), M.flexB()], props: (J, b) => b.block('bl', -4, -38, 46, 38) };
+    const Q = (y, torso, knee, sh, ft) => P(14, y, torso, knee, sh, ft, ['mix', 'hipF', 'kneeF', .85, 0, -20]);
+    D.glutei_panca = { view: 'side', ghost: 0,
+      keys: [[Q(-150, 14, at(-80, -46), at(-214, -20), 172), 1.4, .6], [Q(-134, 6, at(-226, -18), at(-226, -18), 172), 2.6, 3]],
+      muscles: [M.flexT(), M.flexB()], props: (J, b) => b.bench('b', 40, 124, -118) };
+  }
   {
     const P = (th, sh, ft, torso, head, reach) => ({ root: at(0, -30), torso, head, legN: { th, sh, ft }, armN: { ik: ['mix', 'kneeN', 'ankleN', reach, 0, -10] }, armF: { ik: ['mix', 'kneeN', 'ankleN', reach, -6, -10] } });
     const S = P(90, 90, 4, 36, 0, .5), B = P(52, 126, 30, 66, 14, .78), Cc = P(90, 90, 12, 64, 16, .8);
@@ -248,10 +262,13 @@
     muscles: [M.pec(), M.delt()], props: (J, b) => b.barsSide('bars', -76, -560) };
 
   // ================================================================= BLOCCO 2
-  D.fem_chiusura_muro = { view: 'side', mat: [-270, 80], ghost: 1,
-    keys: [[{ root: at(-16, -30), torso: -90, headA: -92, legN: { th: 14, sh: 14, ft: 96 }, legF: { th: 92, sh: 92, ft: 2 }, armN: { ua: 95, fa: 93 } }, 1.4, .6],
-      [{ root: at(6, -30), torso: -90, headA: -92, legN: { th: 2, sh: 2, ft: 86 }, legF: { th: 92, sh: 92, ft: 2 }, armN: { ua: 95, fa: 93 } }, 2.6, 3]],
-    muscles: [M.ham(), M.calf(null, .5)], props: (J, b) => b.wall('w', 46, -560) };
+  {
+    const P = (x, torso, head, k) => ({ root: at(x, -150), torso, head, legN: { ik: at(228, -14), bend: -1, ft: 2 }, legF: { th: at(x - 4, -14), sh: -92, ft: -96 },
+      armN: { ik: ['mix', 'kneeN', 'ankleN', k, 0, -16] }, armF: { ik: ['mix', 'kneeN', 'ankleN', k, -6, -16] } });
+    D.fem_chiusura_muro = { view: 'side', mat: [-170, 240], ghost: 0,
+      keys: [[P(0, 22, 0, 0), 1.4, .6], [P(0, 82, 6, .55), 2.8, 3]],
+      muscles: [M.ham(), M.calf(null, .6)], props: (J, b) => b.wall('w', 244, -560) };
+  }
   {
     const P = (x, y, torso, head) => ({ root: at(x, y), torso, head, legN: { ik: at(160, -12), bend: -1, ft: 16 }, legF: { th: at(-92, -14), sh: -92, ft: -96 },
       armN: { ik: at(116, -48) }, armF: { ik: at(110, -48) } });
