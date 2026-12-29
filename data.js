@@ -278,11 +278,43 @@
       [ph('reps', 10, 'Piega e stendi cercando profondità'), ph('breath', 8, 'Respiri finali nella posizione più profonda')], { groups2: ['polpacci', 'lombari'] }),
     comp('ponte_sedia', 'Ponte con piedi sulla sedia', 'addome', 'breath', 2, 1, 'piedi sulla seduta, spinte che aprono le spalle',
       ['Sedia ferma contro il muro, piedi sulla seduta.', 'Sali in ponte con le mani a terra.', 'Spingi con le gambe per portare il petto oltre le mani.'],
-      [ph('breath', 5, 'In posizione'), ph('reps', 10, 'Spinte dinamiche con le gambe'), ph('breath', 5, 'Respiri finali in fondo')], { groups2: ['spalle', 'anca'] })
+      [ph('breath', 5, 'In posizione'), ph('reps', 10, 'Spinte dinamiche con le gambe'), ph('breath', 5, 'Respiri finali in fondo')], { groups2: ['spalle', 'anca'] }),
+
+    // ---------------------------------------------------------------- tronco: mobilità, forza e rotazioni
+    mob('tronco_quadrupedia', 'Rotazioni del torace in quadrupedia', 'dorsali', 8, 1, 2, 'a quattro zampe, mano dietro la testa',
+      ['Ginocchia sotto le anche, bacino fermo.', 'Porta il gomito verso il braccio opposto, poi aprilo verso il soffitto.', 'Segui il gomito con lo sguardo.'], { groups2: ['spalle', 'lombari'] }),
+    mob('tronco_libro', 'Libro aperto', 'dorsali', 8, 1, 2, 'sul fianco, ginocchia piegate, braccio che si apre',
+      ['Ginocchia piegate, sovrapposte e ferme a terra.', 'Apri il braccio di sopra come la pagina di un libro.', 'Espira in apertura e lascia ruotare il petto.'], { groups2: ['petto', 'lombari'] }),
+    mob('tronco_mulino', 'Mulino', 'addome', 6, 1, 2, 'in piedi, un braccio in alto, l’altra mano verso il piede',
+      ['Piedi più larghi delle spalle, un braccio verso il soffitto.', 'Sposta il bacino di lato e scendi con la schiena lunga.', 'Guarda la mano in alto; fermati prima di arrotondarti.'], { groups2: ['femorali', 'glutei', 'spalle'] }),
+    mob('tronco_tergicristallo', 'Tergicristalli', 'addome', 10, 1, 1, 'supino, ginocchia a 90° da un lato all’altro',
+      ['Braccia aperte, spalle sempre a terra.', 'Ginocchia unite sopra le anche.', 'Scendi solo finché controlli il ritorno.'], { groups2: ['lombari'] }),
+    mob('tronco_deadbug', 'Dead bug', 'addome', 12, 1, 1, 'supino, braccio e gamba opposti che si allontanano',
+      ['Zona lombare a contatto con il tappetino.', 'Allontana braccio e gamba opposti, espirando.', 'Se la schiena si stacca, accorcia il movimento.']),
+    mob('tronco_plank_rot', 'Plank laterale con rotazione', 'addome', 6, 1, 2, 'sull’avambraccio, il braccio libero passa sotto il busto',
+      ['Gomito sotto la spalla, bacino alto.', 'Porta la mano sotto il busto e riaprila verso l’alto.', 'Più facile: ginocchio di sotto a terra.'], { groups2: ['spalle', 'dorsali'] }),
+    mob('tronco_twist', 'Russian twist lento', 'addome', 16, 1, 1, 'seduto, busto indietro, ruota da un lato all’altro',
+      ['Talloni a terra, schiena lunga e inclinata indietro.', 'Ruota il petto, non solo le braccia.', 'Per aumentare tieni uno zaino leggero.'], { groups2: ['lombari'] }),
+    ex('tronco_hollow', 'Hollow hold', 'addome', 'hold', 20, 2, 1, 'supino, spalle e gambe sollevate',
+      ['Zona lombare schiacciata a terra.', 'Spalle e gambe appena sollevate.', 'Più facile: ginocchia piegate o braccia lungo i fianchi.']),
+    mob('tronco_jefferson', 'Jefferson curl leggero', 'lombari', 5, 2, 1, 'in piedi su un rialzo, scendi una vertebra alla volta',
+      ['Mento al petto, poi arrotonda la schiena dall’alto verso il basso.', 'Ginocchia tese ma non bloccate.', 'Prima senza peso, poi con uno zaino molto leggero.'], { groups2: ['femorali'] }),
+    mob('tronco_estensioni', 'Estensioni a terra con rotazione', 'lombari', 8, 1, 1, 'prono, mani dietro la testa, solleva e ruota',
+      ['Stringi i glutei, piedi a terra.', 'Solleva poco il petto, poi ruota un gomito verso l’alto.', 'Torna al centro, scendi e cambia lato.'], { groups2: ['dorsali', 'glutei'] })
   ];
 
   // Descrizioni degli esercizi del programma (testi originali, scritti per l’app)
   const DESCR = {
+      "tronco_quadrupedia": "Mettiti a quattro zampe e porta una mano dietro la testa. Avvicina il gomito al braccio in appoggio, poi ruota il torace e apri il gomito verso il soffitto. Il bacino resta fermo sopra le ginocchia: si muove la parte alta della schiena. Vai lento, con un attimo di pausa in alto.",
+      "tronco_libro": "Sdraiati su un fianco con le ginocchia piegate davanti a te e le braccia tese in avanti, una sull’altra. Solleva il braccio di sopra e aprilo dall’altra parte, seguendo la mano con lo sguardo. Le ginocchia restano unite a terra, così la rotazione avviene nel torace. Espira mentre apri e fermati un respiro nel punto più lontano.",
+      "tronco_mulino": "In piedi con i piedi più larghi delle spalle, porta un braccio verso il soffitto. Sposta il bacino verso il lato del braccio alto e scendi con l’altra mano lungo la gamba opposta. La schiena resta lunga e il petto si apre verso il braccio alto. Scendi solo finché riesci a tenere la forma, poi risali spingendo con i glutei. Si comincia senza peso.",
+      "tronco_tergicristallo": "Sdraiati con le braccia aperte e le ginocchia piegate a 90° sopra le anche. Lascia scendere le ginocchia unite verso un lato, fermati prima che la spalla opposta si stacchi, e torna al centro usando gli addominali. Poi cambia lato. Quando diventa facile, stendi un po’ le gambe.",
+      "tronco_deadbug": "Supino, braccia verso il soffitto e ginocchia a 90° sopra le anche. Schiaccia la zona lombare a terra e allontana insieme un braccio e la gamba opposta. Torna e cambia. Conta ogni discesa come una ripetizione. Il punto è che la schiena non si muova, non arrivare il più lontano possibile.",
+      "tronco_plank_rot": "Appoggiati su un avambraccio, gomito sotto la spalla, e solleva il bacino fino ad allineare il corpo. Il braccio libero parte verso il soffitto, passa sotto il busto facendolo ruotare e torna in alto. Il bacino resta alto per tutta la serie. Se è troppo, appoggia a terra il ginocchio di sotto.",
+      "tronco_twist": "Seduto con le ginocchia piegate e i talloni a terra, inclina il busto indietro finché senti lavorare gli addominali. Unisci le mani e ruota lentamente il petto da un lato all’altro. La schiena resta lunga e il movimento parte dalle costole. Ogni rotazione conta come una ripetizione.",
+      "tronco_hollow": "Supino, schiaccia la zona lombare a terra, poi solleva di poco spalle e gambe con le braccia oltre la testa. Tieni la posizione respirando corto e regolare. Se la schiena si stacca, piega le ginocchia o alza le gambe.",
+      "tronco_jefferson": "In piedi su un rialzo stabile, porta il mento al petto e scendi arrotondando la schiena una vertebra alla volta, con le braccia che pendono. In fondo resta un attimo, poi risali al contrario partendo dal bacino. È un lavoro lento e leggero: inizia senza peso e aumenta di poco, solo se è comodo. Se hai mal di schiena o fastidio che scende nella gamba, saltalo.",
+      "tronco_estensioni": "Prono, mani dietro la testa e glutei contratti. Solleva poco il petto da terra, ruota portando un gomito verso l’alto, torna al centro e scendi. Alla ripetizione dopo cambia lato. Il movimento è piccolo e controllato, senza slancio e senza comprimere la zona lombare.",
       "anca_buttock": "Parti in affondo con il ginocchio dietro a terra e quello davanti a 90°, mani a terra ai lati del ginocchio davanti. Fai scivolare indietro la gamba dietro mentre il bacino scende, senza cambiare l’angolo davanti. Metti un blocco sotto il bacino: è il tuo riferimento, il contatto non si deve perdere. Punta il piede dietro, spingi il tallone indietro e distendi il ginocchio quanto riesci; se sei rigido resta un po’ piegato e va bene così. L’allungamento è davanti all’anca e alla coscia della gamba dietro.",
       "add_ginocchia_fuori": "In squat profondo unisci le mani davanti al petto e appoggia i gomiti all’interno delle ginocchia. Spingi con i gomiti per aprire le ginocchia e intanto abbassa gli avambracci verso la posizione parallela al pavimento, poi torna. Tieni il bacino basso e la schiena il più lunga possibile. Se diventa facile, metti un blocco tra le mani. Se i talloni si staccano, usa un piccolo rialzo.",
       "add_ginocchia_pnf": "Stessa posizione di “Squat: due ginocchia fuori”. Respira lasciando che i gomiti aprano le ginocchia. Nella contrazione stringi le ginocchia verso l’interno contro i gomiti, che non cedono: non si muove niente. Poi rilascia espirando e cerca un’apertura un po’ più ampia.",

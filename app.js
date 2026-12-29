@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.5.4';
+  const VERSION = '0.6.0';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -572,6 +572,7 @@
   }
   function viewRoutine(r) {
     if (!r) { ui.routine = null; return viewHome(); }
+    r = withJolly(r);
     const skip = ui.skip && ui.skip.id === r.id ? ui.skip.set : new Set();
     const active = Object.assign({}, r, { items: r.items.filter((_, i) => !skip.has(i)) });
     const sec = routineSec(active), ps = progState();
@@ -581,9 +582,10 @@
       const e = ex(it.exId), h = itemHuman(it), fam = famOfItem(it), off = skip.has(i);
       return `<div class="rcard ${off ? 'off' : ''}">
         <div class="thumb anim-slot light" data-anim="${it.exId}" data-still="1" data-act="zoomAnim" data-ex="${it.exId}" role="button" aria-label="Ingrandisci l’animazione"><span class="zoomhint" aria-hidden="true"></span></div>
-        <div class="rc-body"><div class="rc-top"><span class="n">${pad(i + 1)}</span>${famIcon(fam)}<span class="fam-l">${FAM[fam].short}</span></div>
+        <div class="rc-body"><div class="rc-top"><span class="n">${pad(i + 1)}</span>${famIcon(fam)}<span class="fam-l">${FAM[fam].short}</span>${it.jolly ? '<span class="jolly">Jolly</span>' : ''}</div>
           <div class="nm">${esc(itName(it))}</div>${it.note ? `<div class="booknote">${esc(it.note)}</div>` : ''}
           <div class="sub">${esc(h.main)}</div>${h.pnf ? `<div class="sub pnfl">${esc(h.pnf)}</div>` : ''}
+          ${it.jolly ? `<button class="btn small jbtn" data-act="nextJolly" data-id="${r.id}">Cambia esercizio</button>` : ''}
           <details><summary>Come si fa</summary><div class="txt">${e && e.descr ? esc(e.descr) : esc((e && e.how) || '')}</div>
             ${e && e.cues && e.cues.length ? `<ol>${e.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
             <button class="btn small ghost" data-act="toggleSkip" data-i="${i}">${off ? 'Rimetti nella seduta di oggi' : 'Salta solo oggi'}</button></details>
@@ -595,7 +597,7 @@
       <h1 style="font-size:32px;margin-top:6px">${r.tag ? `<span class="rtag big ${rk(r)}">${esc(r.tag)}</span>` : ''}${esc(r.name)}</h1>
       <p class="muted" style="margin:6px 0 0">${active.items.length} esercizi · circa ${Math.round(sec / 60)} minuti${skip.size ? ` · ${skip.size} saltati oggi` : ''}</p>
       <div class="gchips">${groups.map(([g, v]) => `<span>${esc(GNAME[g])} <b>${Math.max(1, Math.round(v / 60))}′</b></span>`).join('')}</div>
-      ${warm.length ? `<div class="lab sect">Riscaldamento</div>${warm.map(([it, i]) => card(it, i)).join('')}<div class="lab sect">Allungamenti</div>` : ''}
+      ${warm.length ? `<div class="lab sect">Riscaldamento</div>${warm.map(([it, i]) => card(it, i)).join('')}<div class="lab sect">${main.some(([it]) => /^tronco_/.test(it.exId)) ? 'Tronco e allungamenti' : 'Allungamenti'}</div>` : ''}
       ${main.map(([it, i]) => card(it, i)).join('') || '<div class="empty">Nessuna posizione: aggiungine da “Modifica”.</div>'}
       <div class="grid2" style="margin-top:22px"><button class="btn" data-act="editRoutine" data-id="${r.id}">Modifica routine</button><button class="btn ghost" data-act="dupRoutine" data-id="${r.id}">Duplica</button></div>
       <div class="startbar"><button class="btn red block" data-act="startRoutine" data-id="${r.id}" ${active.items.length ? '' : 'disabled'}>${ICON.play} Inizia · ${Math.round(sec / 60)} min</button></div></div>`;
@@ -611,7 +613,7 @@
       ${r.items.map((it, i) => {
         const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it);
         const canPnf = phases ? phases.some(p => p.t === 'pnf') : mode !== 'reps';
-        return `<div class="edit-item"><div class="between"><b style="font-weight:500">${pad(i + 1)} · ${esc(itName(it))}</b>
+        return `<div class="edit-item"><div class="between"><b style="font-weight:500">${pad(i + 1)} · ${it.pool ? 'Jolly: a rotazione' : esc(itName(it))}</b>
           <div class="row" style="gap:4px"><button class="btn small icon ghost" data-act="mvItem" data-i="${i}" data-d="-1" aria-label="Su">↑</button><button class="btn small icon ghost" data-act="mvItem" data-i="${i}" data-d="1" aria-label="Giù">↓</button><button class="btn small icon ghost" data-act="rmItem" data-i="${i}" aria-label="Rimuovi">${ICON.x}</button></div></div>
           ${phases ? `<div class="phases">${phases.map((p, j) => `<div class="phr"><span>${esc(p.label || '')}${p.t === 'pnf' ? ' · PNF' : ''}</span>${p.t === 'pnf' ? '' : `<input type="number" inputmode="numeric" data-ph="${i}" data-pj="${j}" value="${p.n}"><small>${p.t === 'breath' ? 'resp' : p.t === 'reps' ? 'rip.' : 's'}</small>`}</div>`).join('')}</div>` : `
           <div class="nums"><div><small>Conta</small><select data-it="${i}" data-k="mode"><option value="time" ${mode === 'time' ? 'selected' : ''}>secondi</option><option value="breath" ${mode === 'breath' ? 'selected' : ''}>respiri</option><option value="reps" ${mode === 'reps' ? 'selected' : ''}>ripetizioni</option></select></div>
@@ -641,9 +643,19 @@
       <div id="pickList">${byG.map(x => `<div class="lab" style="margin-top:16px">${esc(x.g.name)}</div>${x.xs.map(e => `<button class="exrow" data-act="pickEx" data-id="${e.id}" data-name="${esc(e.name.toLowerCase())}">${famIcon(famOf(e))}<div><div class="nm">${esc(e.name)}</div><div class="sub">${esc(e.how || '')}</div></div><span></span></button>`).join('')}`).join('')}</div>`);
   }
 
+  /** Jolly: una posizione con it.pool propone ogni volta un esercizio diverso (in base alle sedute fatte); “Cambia” passa al successivo. */
+  function withJolly(r) {
+    if (!r || !r.items.some(it => it.pool && it.pool.length)) return r;
+    const n = S.sessions.filter(s => s.routineId === r.id).length, off = ui.jolly && ui.jolly.id === r.id ? ui.jolly.n : 0;
+    return Object.assign({}, r, { items: r.items.map(it => {
+      const pool = (it.pool || []).filter(x => ex(x.exId)); if (!pool.length) return it;
+      return Object.assign({ jolly: true }, pool[(n + off) % pool.length]);
+    }) });
+  }
+
   // ---------------------------------------------------------------- seduta
   function startRoutine(id) {
-    let r = S.routines.find(x => x.id === id); if (!r) return;
+    let r = withJolly(S.routines.find(x => x.id === id)); if (!r) return;
     if (ui.skip && ui.skip.id === id && ui.skip.set.size) r = Object.assign({}, r, { items: r.items.filter((_, i) => !ui.skip.set.has(i)) });
     const steps = buildSteps(r);
     if (!steps.length) return toast('La routine è vuota');
@@ -1031,7 +1043,18 @@
     (d.routines || []).forEach(r => { const i = S.routines.findIndex(x => x.id === r.id); if (i >= 0) S.routines[i] = r; else S.routines.push(r); });
     (d.programs || []).forEach(p => {
       const i = S.programs.findIndex(x => x.id === p.id);
-      if (i >= 0) { p.start = S.programs[i].start || p.start; S.programs[i] = p; } else S.programs.push(Object.assign({ start: todayISO() }, p, { start: p.start || todayISO() }));
+      if (i >= 0) {
+        const was = S.programs[i]; p.start = was.start || p.start;
+        if (p.replace) {
+          // il programma nuovo prende il posto del vecchio: restano le routine facoltative (palestra), spariscono le altre
+          const find = id => S.routines.find(r => r.id === id), now = new Set();
+          p.blocks.forEach((B, k) => { const ob = (was.blocks || [])[k];
+            ((ob && ob.routines) || []).forEach(id => { const r = find(id); if (r && r.extra && !B.routines.includes(id)) B.routines.push(id); }); });
+          S.programs[i] = p; S.programs.forEach(x => (x.blocks || []).forEach(B => (B.routines || []).forEach(id => now.add(id))));
+          const old = new Set(); (was.blocks || []).forEach(B => (B.routines || []).forEach(id => old.add(id)));
+          S.routines = S.routines.filter(r => !old.has(r.id) || now.has(r.id) || r.extra);
+        } else S.programs[i] = p;
+      } else S.programs.push(Object.assign({ start: todayISO() }, p, { start: p.start || todayISO() }));
     });
     if (d.activeProgram && !(S.programs || []).some(p => p.id === S.activeProgram)) S.activeProgram = d.activeProgram;
     if (d.version != null && (d.version || 0) >= (S.settings.packVersion || 0)) { S.settings.packVersion = d.version; if (S.settings.packNew && (S.settings.packNew.version || 0) <= d.version) delete S.settings.packNew; }
@@ -1119,6 +1142,7 @@
       p.title = t.title; p.body = t.body; p.edited = false; save(); render();
     },
     exportBackup() { download('stretching-backup-' + todayISO() + '.json', JSON.stringify(exportData(), null, 1)); },
+    nextJolly(el) { const id = el.dataset.id; ui.jolly = { id, n: (ui.jolly && ui.jolly.id === id ? ui.jolly.n : 0) + 1 }; render(); },
     openRoutine(el) { ui.routine = el.dataset.id; ui.skip = null; render(); window.scrollTo(0, 0); },
     backHome() { ui.routine = null; render(); },
     startRoutine(el) { startRoutine(el.dataset.id); },

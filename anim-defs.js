@@ -458,5 +458,38 @@
       [{ root: at(-48, -246), torso: 88, head: -6, legN: { ik: at(16, -9), ft: 90 }, armN: { ik: at(244, -236), bend: 1 }, armF: { ik: at(238, -236), bend: 1 } }, 2.6, 3]],
     muscles: [M.lat(), M.tri(.6)], bounds: [[330, -240]], props: (J, b) => b.table('t', 230, 560, -234) };
 
+  // ================================================================= TRONCO: mobilità, forza, rotazioni (0.6.0)
+  {
+    const q = (ua, fa, head) => ({ root: at(-70, -150), torso: 90, head: head || 0, legN: { th: at(-70, -14), sh: -92, ft: -96 }, armF: { ik: at(78, -26), ha: 90 }, armN: { ua, fa } });
+    D.tronco_quadrupedia = { view: 'side', mat: [-230, 200], ghost: 0,
+      keys: [[q(165, 350, 12), 1.6, .4], [q(22, 190, -14), 2, .9]], muscles: [M.lat(), { seg: 'torso', t: [.3, .8], k: [1.03, .3], op: .5 }] };
+    const gm = (y, arch, head) => ({ root: at(-70, -148), torso: 90, arch, head, legN: { th: at(-70, -14), sh: -92, ft: -96 }, armN: { ik: at(78, -26), ha: 90 }, armF: { ik: at(72, -26), ha: 90 } });
+    D.lombari_gatto = { view: 'side', mat: [-230, 200], ghost: 0, keys: [[gm(0, -46, 40), 2, .7], [gm(0, 34, -34), 2.2, .7]], muscles: [M.low(), M.lat(.5)] };
+    const lib = u => ({ root: at(0, 0), torso: 0, head: 0, legL: { th: 82, sh: 172, ft: 150 }, legR: { th: 88, sh: 176, ft: 150 }, pa: 0,
+      armR: { ua: 88, fa: 90 }, armL: { ua: -86, fa: -90, uk: u, fk: u } });
+    D.tronco_libro = { view: 'front', floor: false, ghost: 0, keys: [[lib(-1), 2, .5], [lib(1), 2.4, 1.2]],
+      muscles: [M.flankL()], props: (J, b) => b.topMat('m', -240, -260, 500, 440) };
+    const tg = (a, k, s) => ({ root: at(0, 0), torso: 0, pa: 0, legL: { th: a, thK: k, sh: s, ft: s }, legR: { th: a, thK: k, sh: s, ft: s }, armL: { ua: -88, fa: -90 }, armR: { ua: 88, fa: 90 } });
+    D.tronco_tergicristallo = { view: 'front', floor: false, ghost: 1, still: 1, keys: [[tg(0, .3, 180), 1.4, .2], [tg(78, .95, 170), 1.8, .5], [tg(0, .3, 180), 1.6, .2], [tg(-78, .95, 190), 1.8, .5]],
+      muscles: [M.flankL(), M.flankR()], props: (J, b) => b.topMat('m', -250, -260, 500, 440) };
+    const mu = (x, t, up, lo, tk) => ({ root: at(x, -254), torso: t, tk, pa: t * .15, legL: { ik: at(-100, -9), ft: 235 }, legR: { ik: at(100, -9), ft: 125 }, armL: { ua: up, fa: up }, armR: { ua: lo, fa: lo } });
+    D.tronco_mulino = { view: 'front', ghost: 0, keys: [[mu(0, 0, -6, 110, 1), 1.6, .5], [mu(-34, 84, 2, 178, .95), 2.4, .9]], muscles: [M.flankL(), M.addR(.5)] };
+    const db = (n, f, an, af) => ({ root: at(0, -34), torso: -90, headA: -90, legN: n, legF: f, armN: { ua: an, fa: an }, armF: { ua: af, fa: af } });
+    const up = { th: 2, sh: 90, ft: 10 }, ext = { th: 78, sh: 82, ft: 0 };
+    D.tronco_deadbug = { view: 'side', mat: [-300, 290], ghost: 1, still: 1, keys: [[db(up, up, 2, 0), 1.4, .3], [db(ext, up, 2, -76), 1.8, .5], [db(up, up, 2, 0), 1.6, .3], [db(up, ext, -76, 0), 1.8, .5]], muscles: [M.abs()] };
+    const pl = (a, fa, t) => ({ root: at(0, -84), torso: t, pa: -74, legL: { th: 102, sh: 102, ft: 60 }, legR: { th: 102, sh: 102, ft: 60 }, armL: { ua: 180, uk: .8, fa: -92, fk: .8 }, armR: { ua: a, fa } });
+    D.tronco_plank_rot = { view: 'front', ghost: 1, keys: [[pl(16, 16, -74), 1.6, .8], [pl(172, 215, -76), 1.8, .5]], muscles: [M.flankL(), M.flankR(.5)] };
+    const tw = (x, t) => ({ root: at(0, -34), torso: t, tk: .8, pa: 0, legL: { ankle: at(-44, -14), knee: at(-46, -122), ft: 200, fk: .6 }, legR: { ankle: at(44, -14), knee: at(46, -122), ft: 160, fk: .6 },
+      armL: { ik: at(x - 8, -72) }, armR: { ik: at(x + 8, -72) } });
+    D.tronco_twist = { view: 'front', ghost: 1, still: 1, keys: [[tw(0, 0), 1, 0], [tw(104, 9), 1.4, .5], [tw(0, 0), 1, 0], [tw(-104, -9), 1.4, .5]], muscles: [M.flankL(), M.flankR()] };
+    D.tronco_hollow = { view: 'side', mat: [-330, 300], ghost: 0, keys: [[{ root: at(0, -34), torso: -90, headA: -90, legN: { th: 91, sh: 91, ft: 4 }, armN: { ua: -89, fa: -89 } }, 1.4, .5],
+      [{ root: at(0, -34), torso: -74, arch: 22, headA: -64, legN: { th: 76, sh: 76, ft: 60 }, armN: { ua: -66, fa: -66 } }, 1.8, 3]], muscles: [M.abs()] };
+    const jf = (t, arch, head, x) => ({ root: at(x, -322), torso: t, arch, head, legN: { ik: at(0, -55), ft: 90 }, armN: { ua: 182, fa: 180 }, armF: { ua: 180, fa: 178 } });
+    D.tronco_jefferson = { view: 'side', ghost: 0, keys: [[jf(2, 0, 0, -4), 2, .4], [jf(48, -52, 30, -10), 2, 0], [jf(136, -48, 14, -22), 2, 1.2], [jf(48, -52, 30, -10), 2, 0]],
+      muscles: [M.low(), M.ham(null, .6)], props: (J, b) => b.box('st', -48, 66, -44) };
+    const es = (t, arch, ua, fa) => ({ root: at(0, -28), torso: t, arch, head: -4, legN: { th: -90, sh: -90, ft: -93 }, armN: { ua, fa }, armF: { ua: 112, fa: 288 } });
+    D.tronco_estensioni = { view: 'side', mat: [-300, 240], ghost: 0, keys: [[es(90, 0, 100, 276), 1.4, .4], [es(74, 18, 80, 256), 1.4, .2], [es(70, 20, 12, 178), 1.4, .7], [es(74, 18, 80, 256), 1.2, .1]], muscles: [M.low(), M.glute(.5)] };
+  }
+
   window.StretchAnimDefs = D;
 })();
