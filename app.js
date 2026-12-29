@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.6.0';
+  const VERSION = '0.6.1';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -223,6 +223,21 @@
     }
     if (old < 3) S.routines = S.routines.filter(r => r.id !== 'prova');   // la routine di prova non serve più
     S.schema = 3;
+    tidyReplaced();
+  }
+  /** Programma "replace" importato con una versione precedente alla 0.6.0, che aggiungeva senza togliere: una volta sola
+      rimette nei blocchi le routine facoltative (palestra) e toglie quelle del vecchio programma. Le routine create a mano
+      (id generato da uid) e quelle degli altri programmi non si toccano. */
+  const UID_RE = /^m[a-z0-9]{8,12}$/;
+  function tidyReplaced() {
+    (S.programs || []).filter(p => p.replace && !p.tidy).forEach(p => {
+      const used = new Set(); S.programs.forEach(x => (x.blocks || []).forEach(B => (B.routines || []).forEach(id => used.add(id))));
+      const own = id => UID_RE.test(id);
+      const orphans = S.routines.filter(r => !used.has(r.id) && !own(r.id));
+      orphans.filter(r => r.extra).forEach((r, k) => { const B = p.blocks[Math.min(k, p.blocks.length - 1)]; B.routines.push(r.id); });
+      S.routines = S.routines.filter(r => used.has(r.id) || own(r.id) || r.extra);
+      p.tidy = true;
+    });
   }
   /** Monta le animazioni delle posizioni (anim.js) dove c'è un riquadro data-anim. */
   function mountAnims(root) {

@@ -402,8 +402,8 @@
 
   // ---------------------------------------------------------------- nuove varianti di casa
   D.glutei_piccione_blocco = { view: 'side', mat: [-300, 230], ghost: 1,
-    keys: [[{ root: at(0, -78), torso: 8, legN: { th: at(118, -16), sh: 246, shK: .38, ft: 210 }, legF: { ik: at(-262, -10), ft: -96 }, armN: { ik: at(120, -14), bend: 1 }, armF: { ik: at(112, -14), bend: 1 } }, 1.4, .6],
-      [{ root: at(-6, -70), torso: 76, head: 10, legN: { th: at(118, -16), sh: 246, shK: .38, ft: 210 }, legF: { ik: at(-262, -10), ft: -96 }, armN: { ik: at(230, -10), bend: 1 }, armF: { ik: at(222, -10), bend: 1 } }, 2.6, 3]],
+    keys: [[{ root: at(0, -78), torso: 8, legN: { th: at(118, -16), sh: 268, shK: .5, ft: 268 }, legF: { ik: at(-262, -10), ft: -96 }, armN: { ik: at(120, -14), bend: 1 }, armF: { ik: at(112, -14), bend: 1 } }, 1.4, .6],
+      [{ root: at(-6, -70), torso: 76, head: 10, legN: { th: at(118, -16), sh: 268, shK: .5, ft: 268 }, legF: { ik: at(-262, -10), ft: -96 }, armN: { ik: at(230, -10), bend: 1 }, armF: { ik: at(222, -10), bend: 1 } }, 2.6, 3]],
     muscles: [M.glute(), { seg: 'thighN', t: [-.04, .35], k: [-1.03, -.2] }], props: (J, b) => b.block('bl', -30, -46, 64, 46) };
   D.spalle_sedia = { view: 'side', mat: [-320, 220], ghost: 1,
     keys: [[{ root: at(40, -34), torso: -58, headA: -74, legN: { ik: at(170, -9), ft: 90 }, armN: { ua: 10, fa: 14 }, armF: { ua: 6, fa: 10 } }, 1.4, .6],
@@ -489,6 +489,69 @@
       muscles: [M.low(), M.ham(null, .6)], props: (J, b) => b.box('st', -48, 66, -44) };
     const es = (t, arch, ua, fa) => ({ root: at(0, -28), torso: t, arch, head: -4, legN: { th: -90, sh: -90, ft: -93 }, armN: { ua, fa }, armF: { ua: 112, fa: 288 } });
     D.tronco_estensioni = { view: 'side', mat: [-300, 240], ghost: 0, keys: [[es(90, 0, 100, 276), 1.4, .4], [es(74, 18, 80, 256), 1.4, .2], [es(70, 20, 12, 178), 1.4, .7], [es(74, 18, 80, 256), 1.2, .1]], muscles: [M.low(), M.glute(.5)] };
+  }
+
+  // ================================================================= COMPLETAMENTO DELLA LIBRERIA (0.6.1)
+  {
+    const neck = op => ({ seg: 'neck', t: [-.25, 1.1], k: [-1.05, 1.05], op });
+    const still2 = { legL: { knee: at(-104, -34), ankle: at(24, -10), ft: 100, fk: .5 }, legR: { knee: at(104, -34), ankle: at(-24, -10), ft: -100, fk: .5 } };
+    const sit = o => Object.assign({ root: at(0, -40), torso: 0, pa: 0, armL: { ik: at(-92, -52) }, armR: { ik: at(92, -52) } }, still2, o);
+    D.collo_incl = { view: 'front', mat: [-150, 150], ghost: 0, keys: [[sit({ head: 0, armR: { ik: ['headTop', 8, 2] } }), 1.6, .6], [sit({ head: 34, armR: { ik: ['headTop', -14, 4] } }), 2.4, 3]], muscles: [neck()] };
+    D.collo_rot = { view: 'front', mat: [-150, 150], ghost: 1, keys: [[sit({ head: 0, hk: 1 }), 1.2, .3], [sit({ head: -42, hk: .95 }), 1.8, .4], [sit({ head: 0, hk: .55 }), 1.8, 0], [sit({ head: 42, hk: .95 }), 1.8, .4], [sit({ head: 0, hk: .55 }), 1.8, 0]], muscles: [neck()] };
+    D.spalle_cross = { view: 'front', mat: [-150, 150], ghost: 0, keys: [[sit({ armL: { ua: 60, fa: 62, uk: .8, fk: .9 }, armR: { ik: ['elbowL', 6, 26], bend: -1 } }), 1.6, .5], [sit({ torso: 0, armL: { ua: 88, fa: 90 }, armR: { ik: ['elbowL', 8, 10], bend: -1 } }), 2.2, 3]],
+      muscles: [{ seg: 'uaL', t: [0, .6], k: [-1.03, 1.03] }] };
+    D.braccia_tri = { view: 'front', mat: [-150, 150], ghost: 0, keys: [[sit({ armL: { ua: -24, fa: 160, fk: .8 }, armR: { ik: ['elbowL', 6, -6], bend: -1 } }), 1.6, .5], [sit({ armL: { ua: 10, fa: 172, fk: .9 }, armR: { ik: ['elbowL', 2, -6], bend: -1 } }), 2.4, 3]],
+      muscles: [{ seg: 'uaL', t: [.05, .95], k: [-1.03, 1.03] }] };
+  }
+  {
+    const st = { ik: at(0, -9), ft: 90 };
+    const door = (y, ua, fk, lk) => ({ root: at(0, y), torso: 0, pa: 0, legL: { ik: at(-26, -9), ft: 200, fk, thK: lk, shK: lk }, legR: { ik: at(26, -9), ft: 160, fk, thK: lk, shK: lk }, armL: { ua: -ua, fa: 0 }, armR: { ua, fa: 0 } });
+    D.petto_porta = { view: 'front', ghost: 0, keys: [[door(-268, 96, .7, 1), 1.6, .6], [door(-244, 78, 1, .89), 2.6, 3]],
+      muscles: [{ seg: 'torso', t: [.64, .86], k: [-.92, -.1] }, { seg: 'torso', t: [.64, .86], k: [.92, .1] }], props: (J, b) => { b.post('p1', -148, -600); b.post('p2', 148, -600); } };
+    D.petto_mani = { view: 'side', ghost: 0, keys: [[{ root: at(0, -272), torso: 0, legN: st, armN: { ua: 188, fa: 186 }, armF: { ua: 188, fa: 186 } }, 1.4, .5], [{ root: at(4, -272), torso: -4, arch: 10, legN: st, armN: { ua: 224, fa: 226 }, armF: { ua: 224, fa: 226 } }, 2.4, 3]], muscles: [M.pec(), M.delt()] };
+    D.braccia_polso = { view: 'side', ghost: 0, keys: [[{ root: at(44, -270), torso: 0, legN: { ik: at(20, -9), ft: 90 }, armN: { ik: at(150, -404), ha: 180 }, armF: hang }, 1.4, .5], [{ root: at(2, -270), torso: 0, legN: { ik: at(20, -9), ft: 90 }, armN: { ik: at(150, -404), ha: 180 }, armF: hang }, 2.4, 3]],
+      muscles: [{ seg: 'faN', t: [.02, .98], k: [-1.03, 1.03] }], props: (J, b) => b.wall('w', 157, -620) };
+    const hg = (y, b) => ({ root: at(0, y), torso: 0, legN: { th: 182, sh: 186, ft: 130 }, legF: { th: 184, sh: 188, ft: 130 }, armN: { ik: at(4, -664), bend: 1, ha: 0 }, armF: { ik: at(0, -664), bend: 1, ha: 0 } });
+    D.dorsali_hang = { view: 'side', ghost: 0, keys: [[hg(-384), 1.6, .4], [hg(-364), 2.6, 3]], muscles: [M.lat(), M.tri(.6)], bounds: [[-90, -690], [90, -690]], props: (J, b, fr) => fr.dot('bar', [4, -676], 11) };
+    const tz = (x, y, t, ua) => ({ root: at(x, y), torso: t, head: -4, legN: { ik: at(16, -9), ft: 90 }, armN: { ik: at(166, -300), bend: 1 }, armF: { ua, fa: ua + 6 } });
+    D.dorsali_torsione = { view: 'side', ghost: 0, keys: [[tz(0, -270, 14, 170), 1.4, .5], [tz(-104, -240, 74, 176), 2, .4], [tz(-112, -232, 80, 226), 1.8, 2.8]], muscles: [M.lat(), M.tri(.6)], props: (J, b) => b.barsSide('bars', 178, -560) };
+    D.quad_piedi = { view: 'side', ghost: 0, keys: [[{ root: at(0, -270), torso: 0, legF: st, legN: { th: 176, sh: 252, ft: 170 }, armN: { ik: ['ankleN', 4, -10], bend: 1 }, armF: { ik: at(134, -390) } }, 1.6, .4], [{ root: at(5, -270), torso: 0, legF: st, legN: { th: 184, sh: 338, ft: 300 }, armN: { ik: ['ankleN', 6, 0], bend: 1 }, armF: { ik: at(134, -390) } }, 2.4, 3]],
+      muscles: [M.quad()], props: (J, b) => b.wall('w', 152, -620) };
+    const sl = (a, t) => ({ root: at(0, -272), torso: t, legF: st, legN: { th: a, sh: a + 4, ft: a - 84 }, armN: { ua: 200 - (a - 180) * .4, fa: 196 - (a - 180) * .4 }, armF: { ik: at(134, -392) } });
+    D.fem_slanci = { view: 'side', ghost: 5, still: 5, keys: [[sl(180, 0), .6, .2], [sl(148, 0), .8, 0], [sl(204, 2), 1, 0], [sl(130, 0), 1, 0], [sl(210, 4), 1.1, 0], [sl(108, -2), 1.1, 0], [sl(212, 4), 1.2, 0]], muscles: [M.ham()], props: (J, b) => b.wall('w', 152, -620) };
+    const so = (x, y, t) => ({ root: at(x, y), torso: t, legN: { ik: at(-64, -9), ft: 90 }, legF: { ik: at(66, -9), ft: 90 }, armN: { ik: at(146, -372) }, armF: { ik: at(146, -366) } });
+    D.polp_soleo = { view: 'side', ghost: 0, keys: [[so(-10, -262, 10), 1.4, .5], [so(-8, -222, 12), 2.4, 3]], muscles: [M.calf()], props: (J, b) => b.wall('w', 148, -620) };
+  }
+  {
+    const kn = { th: at(-70, -14), sh: -92, ft: -96 };
+    D.spalle_ago = { view: 'side', mat: [-230, 220], ghost: 1, still: 0, keys: [[{ root: at(-70, -150), torso: 90, head: -14, legN: kn, armF: { ik: at(84, -26), ha: 90 }, armN: { ua: 4, fa: 2 } }, 1.8, .6], [{ root: at(-76, -148), torso: 120, head: 0, legN: kn, armF: { ik: at(196, -14), ha: 90, bend: 1 }, armN: { ua: 230, fa: 268 } }, 2.4, 1.4]], muscles: [M.delt(), M.lat()] };
+    D.spalle_ago.muscles.push({ seg: 'uaN', t: [0, .6], k: [-1.03, 0] });
+    const fl = (t, x, y) => ({ root: at(x, y), torso: t, head: -6, legN: { th: at(-70, -14), sh: -92, ft: -96 }, armN: { ua: t > 95 ? 60 : 88, fa: t > 95 ? 296 : 318 }, armF: { ua: t > 95 ? 60 : 88, fa: t > 95 ? 296 : 318 } });
+    D.spalle_flex_flesse = { view: 'side', mat: [-230, 90], ghost: 0, keys: [[fl(84, -66, -150), 1.4, .6], [fl(106, -70, -150), 2.6, 3]], muscles: [M.lat(), M.tri()], props: (J, b) => b.bench('b', 128, 240, -152) };
+    const af = (x, y, t) => ({ root: at(x, y), torso: t, legN: { th: at(-44, -14), sh: -92, ft: -97 }, legF: { ik: at(112, -9), ft: 90 }, armN: { ik: ['mix', 'hipF', 'kneeF', .85, 0, -18] }, armF: { ik: ['mix', 'hipF', 'kneeF', .85, -6, -18] } });
+    D.anca_affondo = { view: 'side', mat: [-190, 160], ghost: 0, keys: [[af(-30, -150, 2), 1.4, .6], [af(22, -114, -2), 2.6, 3]], muscles: [M.flexT(), M.flexB()] };
+    const qm = (x, y, t) => ({ root: at(x, y), torso: t, head: -12, legN: { th: at(-20, -14), sh: -6, ft: -20 }, legF: { ik: at(132, -9), ft: 90 }, armN: { ik: at(192, -12), ha: 90 }, armF: { ik: at(186, -12), ha: 90 } });
+    D.quad_muro = { view: 'side', mat: [-38, 230], ghost: 0, keys: [[qm(62, -126, 78), 1.4, .6], [qm(10, -150, 86), 2.6, 3]], muscles: [M.quad()], props: (J, b) => b.wall('w', -64, -480) };
+    D.add_rana = { view: 'side', mat: [-190, 280], ghost: 0, keys: [[D.add_frog_rolls.keys[0][0], 1.6, .6], [D.add_frog_rolls.keys[1][0], 2.8, 3]], muscles: D.add_frog_rolls.muscles };
+    D.add_cosacco = { view: 'front', ghost: 0, keys: D.add_cosacco_basso.keys, muscles: D.add_cosacco_basso.muscles };
+    const pc = (y, t, hx, dy) => ({ root: at(0, y), torso: t, head: t > 40 ? 10 : 0, legN: { th: at(118, -16), sh: 268, shK: .5, ft: 268 }, legF: { ik: at(-256, -10), ft: -96 }, armN: { ik: at(hx, dy), bend: 1 }, armF: { ik: at(hx - 8, dy), bend: 1 } });
+    D.glutei_piccione = { view: 'side', mat: [-300, 230], ghost: 0, keys: [[pc(-56, 8, 112, -14), 1.4, .6], [pc(-50, 80, 230, -12), 2.6, 3]], muscles: D.glutei_piccione_blocco.muscles };
+    const gs = t => ({ root: at(0, -150), torso: t, head: 0, legF: { ik: at(134, -9), ft: 90 }, legN: { th: 74, thK: .72, sh: ['kneeF', 6, -14], shK: .42, ft: 60 }, armN: { ik: ['mix', 'kneeN', 'ankleN', .3, 0, -16] }, armF: { ik: ['mix', 'kneeN', 'ankleN', .8, 0, -16] } });
+    D.glutei_seduto = { view: 'side', ghost: 0, keys: [[gs(4), 1.4, .6], [gs(48), 2.6, 3]], muscles: [M.glute(), { seg: 'thighN', t: [-.04, .4], k: [-1.03, -.15] }], props: (J, b) => b.box('s', -70, 44, -120) };
+  }
+  {
+    const lg = (th, y) => ({ root: at(0, y), torso: -90, headA: -92, legN: { th, sh: th + 142, ft: th + 60 }, legF: { th: th + 3, sh: th + 145, ft: th + 63 }, armN: { ik: ['kneeN', 22, 14], bend: -1 }, armF: { ik: ['kneeN', 16, 14], bend: -1 } });
+    D.lombari_ginocchia = { view: 'side', mat: [-270, 150], ghost: 0, keys: [[lg(-8, -34), 1.6, .5], [lg(-42, -44), 2.4, 3]], muscles: [M.low(), M.glute(.6)] };
+    const fe = (a, hx, hy) => ({ root: at(0, -34), torso: -90, headA: -92, legF: { th: 92, sh: 92, ft: 2 }, legN: { th: a, sh: a - 2, ft: a - 96 }, armN: { ik: at(hx, hy), bend: -1 }, armF: { ik: at(hx - 6, hy), bend: -1 } });
+    D.fem_elastico = { view: 'side', mat: [-260, 310], ghost: 0, keys: [[fe(38, -40, -110), 1.4, .6], [fe(-4, -84, -132), 2.8, 3]], muscles: [M.ham(), M.calf(null, .5)], props: (J, b, fr) => fr.band('band', J.handN, add(J.ankleN, [(J.toeN[0] - J.ankleN[0]) * .6, (J.toeN[1] - J.ankleN[1]) * .6])) };
+    const pt = (t, h, r) => ({ root: at(0, -30), torso: t, head: h, legN: { th: 90, sh: 90, ft: 6 }, armN: { ik: ['mix', 'kneeN', 'ankleN', r, 0, -12], bend: -1 }, armF: { ik: ['mix', 'kneeN', 'ankleN', r, -6, -12], bend: -1 } });
+    D.fem_pike_terra = { view: 'side', mat: [-90, 330], ghost: 0, keys: [[pt(12, 0, .05), 1.4, .6], [pt(74, 12, .9), 2.8, 3]], muscles: [M.ham(), M.calf(null, .5)] };
+    const ff = (k, y, ky) => ({ root: at(0, -38), torso: 0, tk: k, head: 0, pa: 0, legL: { knee: at(-ky, y), ankle: at(-9, 18), ft: 95, fk: .5 }, legR: { knee: at(ky, y), ankle: at(9, 18), ft: -95, fk: .5 }, armL: { ik: at(-16, 8) }, armR: { ik: at(16, 8) } });
+    D.add_farfalla = { view: 'front', floor: false, ghost: 0, keys: [[ff(1, -66, 104), 1.4, .6], [ff(.94, -22, 124), 2.8, 3]], muscles: [M.addL(), M.addR()] };
+    const pk = (k, hx, hy) => ({ root: at(0, -38), torso: 0, tk: k, head: 0, pa: 0, legL: { ik: at(-292, 14), bend: 1, ft: 0, fk: .7 }, legR: { ik: at(292, 14), bend: -1, ft: 0, fk: .7 }, armL: { ik: at(-hx, hy) }, armR: { ik: at(hx, hy) } });
+    D.fem_pancake = { view: 'front', floor: false, ghost: 0, keys: [[pk(1, 60, -10), 1.4, .6], [pk(.45, 74, 34), 2.8, 3]], muscles: [M.addL(), M.addR()] };
+    const bi = (t, hx, hy) => ({ root: at(0, 0), torso: t, tk: .92, pa: 0, head: 0, legL: { knee: at(-74, -58), ankle: at(-30, 34), ft: 178, fk: .8 }, legR: { knee: at(74, -58), ankle: at(30, 34), ft: 182, fk: .8 }, armL: { ik: at(hx - 34, hy), bend: -1 }, armR: { ik: at(hx + 34, hy), bend: 1 } });
+    D.dorsali_bimbo = { view: 'front', floor: false, ghost: 0, keys: [[bi(0, 0, -276), 1.6, .5], [bi(-22, -128, -238), 2.6, 3]], muscles: [M.flankR(), { seg: 'uaR', t: [0, .6], k: [-1.03, 1.03], op: .6 }], props: (J, b) => b.topMat('m', -250, -320, 420, 410) };
   }
 
   window.StretchAnimDefs = D;
