@@ -554,5 +554,34 @@
     D.dorsali_bimbo = { view: 'front', floor: false, ghost: 0, keys: [[bi(0, 0, -276), 1.6, .5], [bi(-22, -128, -238), 2.6, 3]], muscles: [M.flankR(), { seg: 'uaR', t: [0, .6], k: [-1.03, 1.03], op: .6 }], props: (J, b) => b.topMat('m', -250, -320, 420, 410) };
   }
 
+  // ================================================================= TECNICA, QUADRICIPITI, COMPRESSIONE (0.7.0)
+  {
+    const st = { ik: at(0, -9), ft: 90 };
+    const hi = (x, y, t) => ({ root: at(x, y), torso: t, head: 0, legN: st, armN: { ik: ['nb', -18 * Math.cos(t * Math.PI / 180), -18 * Math.sin(t * Math.PI / 180)], bend: -1 }, armF: { ik: ['mix', 'pelvis', 'sh', .3, -26 * Math.cos(t * Math.PI / 180), -26 * Math.sin(t * Math.PI / 180)], bend: 1 } });
+    D.tec_hinge = { view: 'side', ghost: 0, keys: [[hi(0, -272, 2), 1.8, .4], [hi(-58, -248, 74), 2.4, 1]], muscles: [M.ham(), M.glute(.7)],
+      props: (J, b, fr) => { const d = [J.sh[0] - J.pelvis[0], J.sh[1] - J.pelvis[1]], l = Math.hypot(d[0], d[1]), t = [d[0] / l, d[1] / l], n = [t[1], -t[0]];
+        fr.stick('st', [J.pelvis[0] - t[0] * 34 + n[0] * 25, J.pelvis[1] - t[1] * 34 + n[1] * 25], [J.sh[0] + t[0] * 96 + n[0] * 25, J.sh[1] + t[1] * 96 + n[1] * 25]); } };
+    const rb = (x, y, t) => ({ root: at(x, y), torso: t, head: -8, legN: { th: at(-70, -14), sh: -92, ft: -96 }, armN: { ik: at(78, -26), ha: 90 }, armF: { ik: at(72, -26), ha: 90 } });
+    D.tec_rockback = { view: 'side', mat: [-240, 160], ghost: 0, keys: [[rb(-70, -150, 90), 1.8, .4], [rb(-172, -110, 96), 2.4, 1.2]], muscles: [M.glute(), M.low(.5)] };
+    const sq = (x, y, t, u) => ({ root: at(x, y), torso: t, head: -t * .4, legN: st, armN: { ua: u, fa: u - 4 }, armF: { ua: u - 2, fa: u - 6 } });
+    D.tec_squat_pausa = { view: 'side', ghost: 0, keys: [[sq(0, -272, 2, 150), 1.4, .5], [sq(-88, -132, 34, 88), 3.4, 2.4]], muscles: [M.quad(), M.glute(.7)] };
+    const gm = (k, y) => ({ root: at(0, -38), torso: 0, tk: k, head: 0, pa: 0, legL: { ik: at(-292, 14), bend: 1, ft: 0, fk: .7 }, legR: { ik: at(292, 14), bend: -1, ft: 0, fk: .7 }, armL: { ik: ['mix', 'pelvis', 'sh', .6, 14, y] }, armR: { ik: ['mix', 'pelvis', 'sh', .6, -14, y] } });
+    D.add_pancake_gm = { view: 'front', floor: false, ghost: 0, keys: [[gm(1, 0), 1.6, .3], [gm(.52, 14), 2.2, .8]], muscles: [M.addL(), M.addR()] };
+  }
+  {
+    const knee = at(66, -14), he = (x, y, t, arm) => ({ root: at(x, y), torso: t, head: t < -20 ? 14 : 0, legN: { th: knee, sh: -91, ft: -94 }, armN: arm, armF: arm });
+    const onTh = { ik: ['mix', 'hipN', 'kneeN', .7, 0, -20] };
+    D.quad_hero = { view: 'side', mat: [-150, 130], ghost: 0, keys: [[he(-58, -78, 8, onTh), 1.6, .6], [he(-68, -56, -2, onTh), 2.4, 3]], muscles: [M.quad()], props: (J, b) => b.block('bl', -92, -30, 50, 30) };
+    D.quad_hero_recl = { view: 'side', mat: [-300, 130], ghost: 0, keys: [[he(-70, -46, -4, onTh), 1.6, .5], [he(-70, -42, -66, { ua: 184, fa: 96 }), 2.8, 3]], muscles: [M.quad(), M.flexT(), M.flexB()] };
+    const rn = a => ({ root: at(66 - 140 * Math.sin(a * Math.PI / 180), -14 - 140 * Math.cos(a * Math.PI / 180)), torso: -a, head: 6, legN: { th: knee, sh: -91, ft: -94 }, armN: { ua: 150 - a, fa: 34 - a }, armF: { ua: 146 - a, fa: 30 - a } });
+    D.quad_reverse_nordic = { view: 'side', mat: [-150, 130], ghost: 0, still: 2, keys: [[rn(0), 1.6, .5], [rn(24), 1.7, 0], [rn(48), 1.7, .5], [rn(24), 1, 0]], muscles: [M.quad(), M.flexT(), M.flexB(.6)], props: (J, b) => b.block('cu', -236, -58, 96, 58) };
+  }
+  {
+    const ls = (y, th, sh, ft) => ({ root: at(0, y), torso: 6, head: 0, legN: { th, sh, ft }, armN: { ik: at(22, -58), bend: -1, ha: 90 }, armF: { ik: at(16, -58), bend: -1, ha: 90 } });
+    D.anca_lsit = { view: 'side', ghost: 0, keys: [[ls(-36, 34, 146, 88), 1.6, .5], [ls(-74, 46, 138, 60), 1.6, 3]], muscles: [M.flexT(), M.abs()], props: (J, b) => b.block('bl', -2, -46, 56, 46) };
+    const cm = a => ({ root: at(0, -32), torso: 14, head: 0, legN: { th: a, sh: a - 1, ft: a - 84 }, legF: { th: a + 1, sh: a, ft: a - 83 }, armN: { ik: at(108, -16), ha: 90 }, armF: { ik: at(102, -16), ha: 90 } });
+    D.anca_compressioni = { view: 'side', mat: [-90, 330], ghost: 0, keys: [[cm(90), 1, .4], [cm(75), 1, .9]], muscles: [M.quad(), M.flexT(), M.flexB()] };
+  }
+
   window.StretchAnimDefs = D;
 })();

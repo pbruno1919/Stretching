@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.6.1';
+  const VERSION = '0.7.0';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -278,9 +278,9 @@
     autoBackup(false);
     const day = todayISO();
     if (S.settings.update && !verNewer(S.settings.update.version, VERSION)) { delete S.settings.update; save(); }
-    checkForUpdate(false);
+    checkForUpdate(false).catch(() => {});
     if (!nativeStart.done) NAT.onResume(() => {
-      checkForUpdate(false);
+      checkForUpdate(false).catch(() => {});
       if (waitInstallPerm) { waitInstallPerm = false; NAT.canInstall().then(ok => { if (ok) A.doUpdate(); else toast('Permesso non attivato: senza, l’aggiornamento non si installa', 3500); }); }
     });
     nativeStart.done = true;
@@ -612,7 +612,7 @@
       <h1 style="font-size:32px;margin-top:6px">${r.tag ? `<span class="rtag big ${rk(r)}">${esc(r.tag)}</span>` : ''}${esc(r.name)}</h1>
       <p class="muted" style="margin:6px 0 0">${active.items.length} esercizi · circa ${Math.round(sec / 60)} minuti${skip.size ? ` · ${skip.size} saltati oggi` : ''}</p>
       <div class="gchips">${groups.map(([g, v]) => `<span>${esc(GNAME[g])} <b>${Math.max(1, Math.round(v / 60))}′</b></span>`).join('')}</div>
-      ${warm.length ? `<div class="lab sect">Riscaldamento</div>${warm.map(([it, i]) => card(it, i)).join('')}<div class="lab sect">${main.some(([it]) => /^tronco_/.test(it.exId)) ? 'Tronco e allungamenti' : 'Allungamenti'}</div>` : ''}
+      ${warm.length ? `<div class="lab sect">Riscaldamento</div>${warm.map(([it, i]) => card(it, i)).join('')}<div class="lab sect">${main.some(([it]) => /^(tronco|tec)_/.test(it.exId)) ? main.some(([it]) => /^tec_/.test(it.exId)) ? 'Tecnica, forza e allungamenti' : 'Tronco e allungamenti' : 'Allungamenti'}</div>` : ''}
       ${main.map(([it, i]) => card(it, i)).join('') || '<div class="empty">Nessuna posizione: aggiungine da “Modifica”.</div>'}
       <div class="grid2" style="margin-top:22px"><button class="btn" data-act="editRoutine" data-id="${r.id}">Modifica routine</button><button class="btn ghost" data-act="dupRoutine" data-id="${r.id}">Duplica</button></div>
       <div class="startbar"><button class="btn red block" data-act="startRoutine" data-id="${r.id}" ${active.items.length ? '' : 'disabled'}>${ICON.play} Inizia · ${Math.round(sec / 60)} min</button></div></div>`;
@@ -1284,7 +1284,7 @@
         if (await confirmBox('Aggiornamento non riuscito (' + ((e && e.message) || e) + '). Vuoi scaricarlo dal browser?', 'Apri browser')) NAT.openUrl(u.url);
       } finally { dlBusy = false; dlPct = -1; setUpdProgress(); }
     },
-    checkUpdate() { checkForUpdate(true).then(u => { renderNav(); render(); toast(u ? 'Nuova versione ' + u.version + ' disponibile' : 'Hai già l’ultima versione'); }).catch(() => toast('Controllo non riuscito: sei offline?')); },
+    checkUpdate() { checkForUpdate(true).then(u => { renderNav(); render(); toast(u ? 'Nuova versione ' + u.version + ' disponibile' : 'Hai già l’ultima versione'); }).catch(() => toast('Controllo non riuscito: riprova tra qualche minuto')); },
     async resetAll() { if (!(await confirmBox('Cancellare routine, sedute, test e testi? Fai prima un backup se ti servono.', 'Cancella tutto'))) return; S = D.emptyState(S.settings.name); save(true); ui.tab = 'home'; renderNav(); render(); }
   };
   function syncEditor() {

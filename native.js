@@ -117,7 +117,7 @@
   }
   async function checkUpdate(current) {
     const r = await fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
-    if (!r.ok) return null;
+    if (!r.ok) throw new Error('GitHub non risponde (' + r.status + ')');
     const j = await r.json();
     if (!j.tag_name || !newer(j.tag_name, current)) return null;
     const apk = (j.assets || []).find(a => /\.apk$/i.test(a.name));
