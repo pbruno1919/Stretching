@@ -553,3 +553,22 @@ body.in-session { background: var(--sess2); }
 /* 0.6.0: esercizio jolly */
 .jolly { margin-left: 8px; padding: 2px 9px; border-radius: 99px; background: #F2BE45; color: #1D2B2E; font-size: 12px; font-weight: 700; }
 .jbtn { margin-top: 8px; }
+
+/* 0.7.0: viste dell'animazione */
+.vchips { display: flex; justify-content: center; gap: 6px; margin: 10px 0 2px; }
+.vchips button { border: 0; border-radius: 99px; padding: 9px 15px; min-height: 38px; font: inherit; font-size: 13.5px; background: #E3ECEA; color: #1D2B2E; }
+.vchips button.on { background: #167271; color: #fff; }
+.sess .vchips { margin: 8px 0 0; }
+.sess .vchips button { background: rgba(255,255,255,.14); color: #fff; }
+.sess .vchips button.on { background: #fff; color: #135553; }
+/* 0.7.0: su telefono tutta la seduta sta in una schermata */
+@media (max-width: 759px) {
+  .sess .timer { width: min(62vw, 24.5vh); height: min(62vw, 24.5vh); margin-top: 8px; margin-bottom: 0; }
+  .sess .timer .num b { font-size: min(70px, 8.5vh); }
+  .sess .anim-slot.has-anim { height: 24vh; margin-top: 8px; }
+  .sess h2 { font-size: 23px; }
+  .sess .vchips button { padding: 6px 13px; min-height: 34px; }
+  .sess .phase { margin-top: 8px; } .sess .phase .cue { font-size: 16px; margin-top: 3px; }
+  .sess .ctrls { margin-top: 12px; } .sess .next { padding-top: 10px; }
+  .sess { padding-bottom: calc(12px + var(--safe-b)); }
+}

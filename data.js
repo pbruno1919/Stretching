@@ -320,11 +320,15 @@
     ex('anca_lsit', 'L-sit raccolto sui blocchi', 'anca', 'hold', 12, 3, 1, 'mani sui blocchi, bacino e piedi sollevati',
       ['Braccia tese, spinte a terra, spalle lontane dalle orecchie.', 'Solleva il bacino, poi le ginocchia al petto.', 'Più facile: un piede a terra. Più difficile: stendi una gamba.'], { groups2: ['addome', 'spalle'] }),
     mob('anca_compressioni', 'Compressioni a gambe tese', 'anca', 8, 2, 1, 'seduto a gambe larghe, solleva i talloni da terra',
-      ['Mani a terra davanti alle cosce: più sono avanti, più è difficile.', 'Ginocchia tese, solleva i talloni di pochi centimetri.', 'Tieni il busto fermo, un secondo in alto.'], { groups2: ['addome', 'quadricipiti'] })
+      ['Mani a terra davanti alle cosce: più sono avanti, più è difficile.', 'Ginocchia tese, solleva i talloni di pochi centimetri.', 'Tieni il busto fermo, un secondo in alto.'], { groups2: ['addome', 'quadricipiti'] }),
+    comp('anca_rot_seduto', 'Rotazioni dell’anca da seduto', 'glutei', 'mob', 1, 2, 'seduto su una sedia, elastico alle caviglie, la coscia resta ferma',
+      ['Coscia ferma sulla sedia: si muove solo la gamba dal ginocchio in giù.', 'Piede verso l’esterno = rotazione interna dell’anca. Piede verso l’interno = rotazione esterna.', 'Un secondo di pausa in fondo, ritorno lento.'],
+      [ph('reps', 8, 'Piede verso l’esterno'), ph('reps', 8, 'Piede verso l’interno')], { groups2: ['anca'] })
   ];
 
   // Descrizioni degli esercizi del programma (testi originali, scritti per l’app)
   const DESCR = {
+      "anca_rot_seduto": "Siediti su una sedia stabile con le cosce appoggiate e un elastico chiuso attorno alle caviglie. Tieni fermo un piede. Con l’altra gamba porta il piede verso l’esterno senza spostare la coscia, resta un secondo e torna: qui lavora la rotazione interna dell’anca. Nella seconda parte porta il piede verso l’interno, passando davanti all’altro, con l’elastico fissato di lato a una gamba del tavolo; se non puoi fissarlo, fallo senza elastico. Il bacino resta appoggiato su entrambi i lati.",
       "tec_hinge": "In piedi, tieni un manico di scopa lungo la schiena: una mano dietro la nuca e l’altra dietro la zona lombare. Il bastone tocca la nuca, il dorso e il sacro. Piega appena le ginocchia e porta il bacino indietro, lasciando che il busto si inclini. I tre contatti restano per tutto il movimento: se uno si stacca hai superato il tuo limite, quindi torna un po’ su. È lo stesso gesto dello stacco rumeno.",
       "tec_rockback": "Mettiti a quattro zampe con le ginocchia larghe come nel tuo squat. Tieni la schiena neutra e porta lentamente il bacino verso i talloni. A un certo punto il bacino comincia a ruotare sotto di te: fermati un attimo prima, resta un secondo e torna. Serve a sentire quel punto senza peso. Prova anche con le ginocchia un po’ più larghe o più strette e nota dove arrivi più lontano.",
       "tec_squat_pausa": "Fai uno squat a corpo libero o con uno zaino al petto. Scendi in 4 secondi e fermati poco sopra il punto in cui il bacino ruota. Resta 2-3 secondi mantenendo pancia attiva e piedi piantati, poi risali. Conta la qualità, non la profondità. Se i talloni si alzano, metti un piccolo rialzo. Filmati di lato: spesso la sensazione inganna.",

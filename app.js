@@ -239,11 +239,21 @@
       p.tidy = true;
     });
   }
+  /** Vista dell'animazione: "base" (disegno), "persp" o "top" per gli esercizi che hanno anche le viste 3D (anim3d.js). */
+  const has3d = id => !!(window.Stretch3D && Stretch3D.has(id));
+  const animView = id => has3d(id) ? (S && S.settings.animView) || 'persp' : 'base';
+  function viewChips(id) {
+    if (!has3d(id)) return '';
+    const v = animView(id);
+    return `<div class="vchips" role="group" aria-label="Vista dell’animazione">${[['persp', 'Prospettiva'], ['top', 'Dall’alto'], ['base', 'Disegno']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="setView" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
+  }
   /** Monta le animazioni delle posizioni (anim.js) dove c'è un riquadro data-anim. */
   function mountAnims(root) {
     if (!window.StretchAnim) return;
     (root || document).querySelectorAll('[data-anim]:not([data-mounted])').forEach(el => {
       el.setAttribute('data-mounted', '1');
+      const v = animView(el.dataset.anim);
+      if (!el.dataset.still && v !== 'base' && Stretch3D.mount(el, el.dataset.anim, v)) { el.classList.add('has-anim'); return; }
       if (StretchAnim.mount(el, el.dataset.anim, el.dataset.still ? { still: true } : null)) el.classList.add('has-anim');
     });
   }
@@ -752,7 +762,7 @@
     return `<div class="sess" id="sess">${itemSegs()}
       <div class="top"><span id="sCount"></span><button data-act="stopAsk" aria-label="Interrompi">${ICON.x}</button></div>
       <div class="left"><h2 id="sTitle"></h2><div class="snote" id="sNote" data-act="toggleSNote" role="button" aria-label="Mostra tutta l’indicazione" hidden></div><div class="meta"><span class="side" id="sSide"></span><span class="sets" id="sSets"></span></div>
-        <div class="anim-slot" id="sAnim">Animazione della posizione</div></div>
+        <div class="anim-slot" id="sAnim">Animazione della posizione</div><div id="sViews"></div></div>
       <div class="right">
         <div class="timer" id="sTimer"><svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="144" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="10"/><circle id="sArc" cx="150" cy="150" r="144" fill="none" stroke="#F0735A" stroke-linecap="round" stroke-width="10" stroke-dasharray="905" stroke-dashoffset="905" transform="rotate(-90 150 150)"/></svg>
           <div class="breath" id="sBreath"></div><div class="num"><b id="sNum">–</b><span id="sOf"></span></div></div>
@@ -773,7 +783,7 @@
       $('#sTitle').textContent = it ? itName(it) : (e ? e.name : '');
       const sn = $('#sNote'); if (sn) { sn.textContent = (it && it.note) || ''; sn.hidden = !(it && it.note); }
       const sa = $('#sAnim');
-      if (sa && sa.dataset.cur !== s.exId) { sa.dataset.cur = s.exId; sa.dataset.anim = s.exId; sa.removeAttribute('data-mounted'); sa.classList.remove('has-anim'); sa.textContent = 'Animazione della posizione'; mountAnims(sa.parentNode); }
+      if (sa && sa.dataset.cur !== s.exId) { sa.dataset.cur = s.exId; sa.dataset.anim = s.exId; sa.removeAttribute('data-mounted'); sa.classList.remove('has-anim'); sa.textContent = 'Animazione della posizione'; mountAnims(sa.parentNode); const sv = $('#sViews'); if (sv) sv.innerHTML = viewChips(s.exId); }
       if (sa) sa.classList.toggle('mirror', s.side === 2);
       $('#sSide').innerHTML = s.side === 1 ? ICON.half + 'Lato sinistro' : s.side === 2 ? ICON.halfR + 'Lato destro' : '';
       $('#sSets').innerHTML = (s.sets > 1 ? 'Serie ' : '') + (s.sets > 1 ? Array.from({ length: s.sets }, (_, k) => `<i class="${k + 1 < s.set ? 'done' : k + 1 === s.set ? 'cur' : ''}"></i>`).join('') : '');
@@ -911,7 +921,7 @@
     return `<div class="xsheet"><div class="between"><span class="lab">${esc(GNAME[e.group])} · ${KIND[e.kind] || 'tenuta'}</span>${inModal ? `<button class="xclose" data-act="closeModal" aria-label="Chiudi">${ICON.x}</button>` : ''}</div>
       <h2>${esc(e.name)}</h2>
       <div class="groups-tags"><span class="p">${esc(GNAME[e.group])}</span>${(e.groups2 || []).map(g => `<span>${esc(GNAME[g])}</span>`).join('')}</div>
-      <div class="anim-slot light" style="margin-top:16px" data-anim="${e.id}">Animazione della posizione</div>
+      <div class="anim-slot light" style="margin-top:16px" data-anim="${e.id}">Animazione della posizione</div>${viewChips(e.id)}
       <div class="params"><div><small>${e.kind === 'mob' ? 'Ripetizioni' : e.kind === 'breath' ? 'Respiri' : 'Tenuta'}</small><b>${exVal(e)}</b></div><div><small>Serie</small><b>${e.def.sets}</b></div><div><small>Lati</small><b>${e.def.sides === 2 ? '2' : '1'}</b></div></div>
       ${phs ? `<div class="sec"><div class="lab">Fasi</div><ol>${phs.map(x => `<li>${esc(x.t === 'pnf' ? (x.label || 'PNF') + ' · PNF' : phaseLine(x))}</li>`).join('')}</ol></div>` : ''}
       <div class="sec"><div class="lab">Descrizione</div><div class="txt ${e.descr ? '' : 'wait'}">${e.descr ? esc(e.descr) : 'In attesa del tuo testo.'}</div></div>
@@ -1166,10 +1176,16 @@
       if (!ui.skip || ui.skip.id !== id) ui.skip = { id, set: new Set() };
       ui.skip.set.has(i) ? ui.skip.set.delete(i) : ui.skip.set.add(i); render();
     },
+    setView(el) {
+      S.settings.animView = el.dataset.v; save();
+      document.querySelectorAll('.vchips button').forEach(b => { const on = b.dataset.v === el.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      document.querySelectorAll('[data-anim][data-mounted]:not([data-still])').forEach(a => { if (has3d(a.dataset.anim)) a.removeAttribute('data-mounted'); });
+      mountAnims(document);
+    },
     zoomAnim(el) {
       const id = el.dataset.ex, e = ex(id);
       openModal(`<div class="sheet-head"><h2>${esc(exName(id))}</h2><button class="xclose" data-act="closeModal" aria-label="Chiudi">${ICON.x}</button></div>
-        <div class="zoomanim anim-slot light" data-anim="${esc(id)}"></div>
+        <div class="zoomanim anim-slot light" data-anim="${esc(id)}"></div>${viewChips(id)}
         ${e && e.how ? `<p class="small muted" style="margin:10px 0 0">${esc(e.how)}</p>` : ''}
         ${e && e.cues && e.cues.length ? `<ol class="zoomcues">${e.cues.map(c => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}`);
     },

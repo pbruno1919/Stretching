@@ -583,5 +583,10 @@
     D.anca_compressioni = { view: 'side', mat: [-90, 330], ghost: 0, keys: [[cm(90), 1, .4], [cm(75), 1, .9]], muscles: [M.quad(), M.flexT(), M.flexB()] };
   }
 
+  {
+    const rs = x => ({ root: at(0, -150), torso: 0, pa: 0, legL: { knee: at(-34, -138), ankle: at(-34 - x, -22 - Math.abs(x) * .3), ft: 190 + x * .4, fk: .7 }, legR: { knee: at(34, -138), ankle: at(34, -20), ft: 170, fk: .7 }, armL: { ik: at(-74, -146) }, armR: { ik: at(74, -146) } });
+    D.anca_rot_seduto = { view: 'front', ghost: 0, still: 1, keys: [[rs(0), .8, .3], [rs(84), 1.2, .6], [rs(0), 1, .1], [rs(-50), 1.2, .6]], muscles: [M.hipL()], props: (J, b, fr) => { b.chairFront('ch', 0, -124, 150); fr.band('b', J.ankleL, J.ankleR); } };
+  }
+
   window.StretchAnimDefs = D;
 })();
