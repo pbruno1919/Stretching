@@ -46,6 +46,7 @@
     return e;
   }
   const rst = (sec, e) => { e.def.rest = sec; return e; };   // pausa tra le serie propria dell’esercizio
+  const rsec = (sec, e) => { e.def.repSec = sec; return e; };   // durata di una ripetizione propria dell’esercizio
   const ph = (t, n, label) => ({ t, n, label });
   function comp(id, name, group, kind, sets, sides, how, cues, phases, opts) {
     const e = kind === 'mob' ? mob(id, name, group, 10, sets, sides, how, cues, opts) : br(id, name, group, 10, sets, sides, how, cues, opts);
@@ -326,6 +327,39 @@
       ['Coscia ferma sulla sedia: si muove solo la gamba dal ginocchio in giù.', 'Piede verso l’esterno = rotazione interna dell’anca. Piede verso l’interno = rotazione esterna.', 'Un secondo di pausa in fondo, ritorno lento.'],
       [ph('reps', 8, 'Piede verso l’esterno'), ph('reps', 8, 'Piede verso l’interno')], { groups2: ['anca'] }),
 
+    // ---------------------------------------------------------------- scale pancake e compressioni (0.9.0)
+    mob('pan_bacino_sedia', 'Rotazioni del bacino sulla sedia', 'lombari', 8, 2, 1, 'sul bordo della sedia, arrotonda e poi apri il petto',
+      ['Arrotonda la schiena e siediti sull’osso sacro.', 'Spingi il sedere indietro e apri il petto.', 'Il movimento parte dal bacino, non dalle spalle.'], { groups2: ['adduttori', 'anca'] }),
+    mob('pan_sedia', 'Pancake sulla sedia', 'adduttori', 8, 3, 1, 'sul bordo della sedia, gambe larghe, busto avanti',
+      ['Piedi piatti a terra, ginocchia in linea con le punte.', 'Porta avanti il petto piegandoti dalle anche.', 'Fermati appena la schiena si arrotonda.'], { groups2: ['femorali', 'lombari'] }),
+    rst(20, comp('pan_piedi_sedia', 'Gambe larghe in piedi, mani sulla sedia', 'adduttori', 'mob', 2, 1, 'mani sulla sedia, piega e stendi piano le ginocchia',
+      ['Sedia ferma contro il muro, peso sui piedi.', 'Schiena lunga, sedere indietro.', 'Stendi le ginocchia solo finché la schiena resta lunga.'],
+      [ph('reps', 8, 'Piega e stendi le ginocchia'), ph('breath', 4, 'Resta fermo')], { groups2: ['femorali'] })),
+    mob('add_rockback_lato', 'Rock-back con una gamba di lato', 'adduttori', 8, 2, 2, 'a quattro zampe, una gamba tesa di lato, bacino indietro',
+      ['Piede di lato tutto a terra, punta in avanti.', 'Porta il bacino indietro con la schiena neutra.', 'Senti l’interno coscia, non l’inguine: se punge, accorcia.'], { groups2: ['femorali'] }),
+    mob('pan_bacino_rialzo', 'Rotazioni del bacino su un rialzo', 'lombari', 8, 2, 1, 'seduto su un rialzo a gambe larghe, arrotonda e apri',
+      ['Ginocchia piegate quanto serve.', 'Arrotonda, poi spingi il sedere indietro e apri il petto.', 'Cerca di sederti davanti agli ischi.'], { groups2: ['adduttori', 'anca'] }),
+    mob('pan_rialzo', 'Pancake su un rialzo alto', 'adduttori', 8, 3, 1, 'rialzo di 20-30 cm, ginocchia piegate, busto avanti',
+      ['Blocchi e cuscini stabili sotto il sedere.', 'Ginocchia piegate, talloni a terra.', 'Scendi dalle anche a schiena lunga.'], { groups2: ['femorali', 'lombari'] }),
+    rst(20, comp('pan_piedi_blocchi', 'Gambe larghe in piedi, mani sui blocchi', 'adduttori', 'mob', 2, 1, 'mani su due blocchi in verticale, piega e stendi le ginocchia',
+      ['Blocchi in verticale davanti a te.', 'Schiena lunga, sedere verso l’alto.', 'Stendi le ginocchia senza arrotondare la schiena.'],
+      [ph('reps', 8, 'Piega e stendi le ginocchia'), ph('breath', 4, 'Resta fermo')], { groups2: ['femorali'] })),
+    mob('pan_blocchi', 'Pancake su due blocchi', 'adduttori', 8, 3, 1, 'due blocchi sotto il sedere, ginocchia quasi tese',
+      ['Due blocchi impilati e stabili.', 'Rotule verso l’alto, ginocchia quasi tese.', 'Porta avanti il petto, non la testa.'], { groups2: ['femorali', 'lombari'] }),
+    rst(30, comp('pan_piedi_zaino', 'Gambe larghe in piedi con lo zaino', 'adduttori', 'mob', 2, 1, 'zaino sulle spalle, busto giù a schiena lunga',
+      ['Zaino stretto, peso vicino alla schiena.', 'Sedere indietro, scendi in 3 secondi.', 'Fermati prima che la schiena si arrotondi.'],
+      [ph('reps', 8, 'Scendi a schiena lunga e risali'), ph('breath', 4, 'Resta in basso')], { groups2: ['femorali', 'lombari'] })),
+    mob('pan_cinghie', 'Pancake su un blocco con le cinghie', 'adduttori', 8, 3, 1, 'un blocco sotto il sedere, le cinghie ti tirano avanti',
+      ['Una cinghia attorno a ogni piede.', 'Tirati avanti con il petto, spalle basse.', 'Cerca di appoggiare gli avambracci sui blocchi.'], { groups2: ['femorali', 'lombari'] }),
+    rst(20, rsec(6, mob('comp_sedia_ginocchio', 'Compressione sulla sedia, ginocchio piegato', 'anca', 8, 2, 2, 'sollevi un ginocchio e resti su 3 secondi',
+      ['Busto alto, mani ai lati della sedia.', 'Solleva il ginocchio e resta su 3 secondi.', 'Il bacino non si muove: se cede, sali di meno.'], { groups2: ['addome', 'quadricipiti'] }))),
+    rst(20, rsec(5, mob('comp_sedia_tesa', 'Compressione sulla sedia, gamba tesa', 'anca', 8, 2, 2, 'una gamba tesa, solleva il tallone di pochi centimetri',
+      ['Ginocchio teso prima di sollevare.', 'Pochi centimetri, un secondo in alto.', 'Il busto non va indietro.'], { groups2: ['addome', 'quadricipiti'] }))),
+    rst(20, rsec(5, mob('comp_rialzo', 'Compressione su un rialzo, una gamba', 'anca', 8, 2, 2, 'seduto su 20-30 cm, una gamba tesa alla volta',
+      ['Bacino dritto prima di partire.', 'Solleva una gamba tesa, un secondo in alto.', 'Mani leggere: non spingerti indietro.'], { groups2: ['addome', 'quadricipiti'] }))),
+    rst(30, rsec(5, mob('comp_blocco', 'Compressioni su un blocco', 'anca', 8, 2, 1, 'seduto su un blocco, solleva insieme le due gambe tese',
+      ['Mani a terra davanti alle cosce.', 'Solleva insieme i talloni, un secondo in alto.', 'Schiena lunga: quando si arrotonda hai finito.'], { groups2: ['addome', 'quadricipiti'] }))),
+
     // ---------------------------------------------------------------- verticale (0.8.0)
     rst(20, mob('vert_polsi', 'Sollevamento del palmo', 'braccia', 10, 2, 1, 'a quattro zampe, stacca la base del palmo',
       ['Mani sotto le spalle, dita aperte.', 'Spingi con le dita e stacca solo la base del palmo.', 'Torna giù lentamente, braccia tese.'])),
@@ -349,6 +383,20 @@
 
   // Descrizioni degli esercizi del programma (testi originali, scritti per l’app)
   const DESCR = {
+      "pan_bacino_sedia": "Siediti sul bordo di una sedia stabile, gambe larghe e piedi a terra. Prima arrotonda la schiena e lascia ruotare il bacino indietro, poi fai il contrario: spingi il sedere indietro, allunga la schiena e apri il petto. È il gesto che serve per scendere in pancake senza arrotondare. Vai lento e cerca di muovere solo il bacino.",
+      "pan_sedia": "Siediti sul bordo di una sedia stabile, gambe larghe, piedi piatti e ginocchia in linea con le punte. Spingi il sedere indietro e porta avanti il petto piegandoti dalle anche. Fermati appena la schiena comincia ad arrotondarsi, resta un attimo e risali. Nella tenuta appoggia i gomiti sulle cosce oppure le mani su due blocchi e respira con calma. La sedia tiene alto il bacino, per questo è il punto di partenza.",
+      "pan_piedi_sedia": "In piedi a gambe larghe davanti a una sedia ferma contro il muro. Appoggia le mani sulla seduta con la schiena lunga e il sedere indietro. Piega un po’ le ginocchia, poi stendile lentamente finché senti tirare l’interno e il dietro delle cosce. Dopo le ripetizioni resta fermo qualche respiro. La tensione deve stare a metà coscia: se la senti dietro il ginocchio, piegalo un po’.",
+      "add_rockback_lato": "Mettiti a quattro zampe e distendi una gamba di lato, con tutto il piede a terra e la punta in avanti. Tieni la schiena neutra e porta il bacino indietro verso il tallone della gamba piegata: senti allungare l’interno coscia della gamba tesa. Torna avanti e ripeti, poi resta indietro qualche respiro. Sei tu a decidere quanto scendere. Se senti pungere all’inguine, avvicina il piede o fermati prima.",
+      "pan_bacino_rialzo": "Seduto su un rialzo di 20-30 cm fatto con blocchi e cuscini stabili, gambe larghe e ginocchia piegate. Arrotonda la schiena, poi spingi il sedere indietro e apri il petto fino a sentirti seduto dritto. È lo stesso gesto della sedia, ma con meno aiuto. Se non riesci a stare dritto, alza ancora il rialzo.",
+      "pan_rialzo": "Siediti su un rialzo stabile di 20-30 cm, gambe larghe, talloni a terra e ginocchia piegate. Porta avanti il petto piegandoti dalle anche, con le mani che camminano a terra davanti a te. Fermati quando la schiena si arrotonda e risali. Le ginocchia si stendono da sole con le settimane: non forzarle adesso.",
+      "pan_piedi_blocchi": "In piedi a gambe larghe, con le mani su due blocchi in verticale davanti a te. Tieni la schiena lunga e il sedere in alto. Piega le ginocchia e poi stendile piano, senza arrotondare la schiena. Chiudi con qualche respiro fermo. È il passo dopo la sedia, perché l’appoggio è più basso.",
+      "pan_blocchi": "Siediti su due blocchi impilati, gambe larghe e ginocchia quasi tese, rotule verso l’alto. Porta avanti il petto dalle anche e lascia scorrere le mani a terra. L’obiettivo è un busto a circa 45 gradi con la schiena lunga, non toccare terra con la testa. Nella tenuta avanza di poco a ogni espirazione.",
+      "pan_piedi_zaino": "In piedi a gambe larghe con uno zaino leggero sulle spalle. Spingi il sedere indietro e scendi lentamente con la schiena lunga, poi risali con glutei e femorali. Il peso ti porta più in basso e allena la forza proprio dove manca. Aumenta di poco e solo se la schiena resta lunga per tutta la serie.",
+      "pan_cinghie": "Siediti su un solo blocco, gambe larghe e tese, con una cinghia attorno a ogni piede. Tieni le cinghie e tirati avanti con il petto, piegandoti dalle anche. Metti due blocchi davanti a te: sono il traguardo per gli avambracci. Tira con costanza, senza strappi, e lascia piegare un po’ le ginocchia se senti fastidio dietro.",
+      "comp_sedia_ginocchio": "Siediti dritto a metà della sedia, con le mani ai lati. Solleva un ginocchio piegato sopra l’altezza dell’anca, resta su tre secondi e scendi piano. Il bacino deve restare fermo e la schiena lunga: conta l’altezza a cui ci riesci, non quella massima. Allena i flessori dell’anca quando sono accorciati, cioè dove di solito sono deboli. Un crampo davanti alla coscia è comune: fermati e riparti.",
+      "comp_sedia_tesa": "Siediti dritto a metà della sedia e distendi una gamba davanti a te con il tallone a terra. Tendi il ginocchio e solleva il tallone di pochi centimetri, un secondo in alto e giù. Non andare indietro con il busto e non lasciare che la schiena si arrotondi. Se il ginocchio si piega, solleva di meno.",
+      "comp_rialzo": "Seduto su un rialzo di 20-30 cm con le gambe tese e un po’ aperte, mani a terra o ai lati. Metti il bacino dritto, poi solleva una gamba tesa di pochi centimetri e resta un secondo. Quando il bacino comincia a ruotare indietro, la ripetizione è finita. Le mani servono solo per l’equilibrio.",
+      "comp_blocco": "Seduto su un blocco a gambe larghe e tese, mani a terra davanti alle cosce. Solleva insieme i due talloni di pochi centimetri, resta un secondo e scendi piano. Tieni la schiena lunga e non andare indietro. Più porti avanti le mani, più è difficile.",
       "vert_polsi": "A quattro zampe, con le mani sotto le spalle e le dita aperte. Tieni le braccia tese e premi con le dita finché la base del palmo si solleva da terra; resta un istante e torna giù con controllo. È lo stesso gesto che userai per frenare quando in verticale cadi in avanti. Se i polsi fanno male, riduci il peso portando il bacino più indietro.",
       "vert_uscita": "È la prima cosa da imparare, perché ti permette di scendere senza cadere sulla schiena. Parti dalla verticale al muro con spazio libero di fianco. Sposta una mano di lato, lascia girare il bacino e fai scendere un piede e poi l’altro, come alla fine di una ruota. Provala da tutti e due i lati, prima lentamente. Quando ti viene senza pensarci puoi lavorare lontano dal muro.",
       "vert_muro": "Parti con le mani a terra e i piedi contro la parete, poi cammina con le mani verso il muro finché il corpo è quasi verticale. La pancia guarda la parete. Spingi il pavimento, chiudi le costole e stringi i glutei, lasciando al muro solo la punta dei piedi. Respira corto. Per scendere allontana le mani oppure usa l’uscita laterale. Fermati prima che le braccia cedano.",
@@ -442,6 +490,34 @@
       "spalle_est_attiva": "In piedi con un bastone dietro di te, impugnato con i palmi in avanti, busto dritto e braccia tese. Solleva il bastone il più in alto possibile senza piegarti in avanti, tienilo qualche secondo e riportalo giù. Il movimento è attivo e lento, senza slancio."
   };
   for (const e of EXERCISES) if (DESCR[e.id]) e.descr = DESCR[e.id];
+
+  /* Scale di progressione: una voce di routine { ladder, role } prende l’esercizio del livello attuale.
+     Si sale quando la prova è superata in due sedute di fila, senza dolore; si può sempre scendere. */
+  const HOLD = (exId, note) => ({ exId, mode: 'breath', titleAdd: 'tenuta', note });
+  const STAND = (exId, a, b, note) => ({ exId, mode: 'reps', phases: [ph('reps', 8, a), ph('breath', 4, b)], note });
+  const KNEES = ['Piega e stendi le ginocchia', 'Resta fermo'], DOWN = ['Scendi a schiena lunga e risali', 'Resta in basso'];
+  const OPEN = { exId: 'add_spaccata_muro', title: 'Gambe aperte al muro, da supino' };
+  const LADDERS = [
+    { id: 'pancake', name: 'Pancake', main: 'fold', levels: [
+      { name: 'Sulla sedia', test: '8 discese lente fino a circa 45°, con la schiena sempre lunga.',
+        roles: { tilt: { exId: 'pan_bacino_sedia' }, fold: { exId: 'pan_sedia' }, hold: HOLD('pan_sedia', 'Gomiti sulle cosce o mani sui blocchi.'), stand: STAND('pan_piedi_sedia', KNEES[0], KNEES[1]), open: OPEN } },
+      { name: 'Rialzo alto, ginocchia piegate', test: 'Seduto dritto sul rialzo, senza mani, per 5 respiri.',
+        roles: { tilt: { exId: 'pan_bacino_rialzo' }, fold: { exId: 'pan_rialzo' }, hold: HOLD('pan_rialzo', 'Mani a terra o sui blocchi.'), stand: STAND('pan_piedi_blocchi', KNEES[0], KNEES[1]), open: OPEN } },
+      { name: 'Due blocchi, ginocchia quasi tese', test: 'Busto avanti a circa 45°, con la schiena lunga.',
+        roles: { tilt: { exId: 'pan_bacino_rialzo' }, fold: { exId: 'pan_blocchi' }, hold: HOLD('pan_blocchi', 'Avanza di poco a ogni espirazione.'), stand: STAND('pan_piedi_zaino', DOWN[0], DOWN[1], 'Zaino da 4-6 kg.'), open: OPEN } },
+      { name: 'Un blocco e cinghie', test: 'Avambracci appoggiati sui blocchi davanti a te.',
+        roles: { tilt: { exId: 'pan_bacino_rialzo' }, fold: { exId: 'pan_cinghie' }, hold: HOLD('pan_cinghie', 'Tira piano con le cinghie, senza strappi.'), stand: STAND('pan_piedi_zaino', DOWN[0], DOWN[1], 'Zaino fino a 10-15 kg, aumentando poco alla volta.'), open: OPEN } },
+      { name: 'A terra', test: 'Prima i gomiti a terra, poi l’addome, poi il petto.',
+        roles: { tilt: { exId: 'pan_bacino_rialzo' }, fold: { exId: 'add_pancake_gm', note: 'Seduto a terra, schiena lunga.' }, hold: HOLD('fem_pancake', 'Gomiti, poi addome, poi petto.'), stand: STAND('pan_piedi_zaino', DOWN[0], DOWN[1], 'Zaino fino a 10-15 kg.'), open: OPEN } }
+    ] },
+    { id: 'compressioni', name: 'Compressioni', main: 'comp', levels: [
+      { name: 'Sedia, ginocchio piegato', test: '2 serie da 8 per lato, 3 secondi in alto, bacino fermo.', roles: { comp: { exId: 'comp_sedia_ginocchio', sides: 2 } } },
+      { name: 'Sedia, una gamba tesa', test: '2 serie da 8 per lato con il ginocchio sempre teso.', roles: { comp: { exId: 'comp_sedia_tesa', sides: 2 } } },
+      { name: 'Rialzo, una gamba tesa', test: '2 serie da 8 per lato senza andare indietro con il busto.', roles: { comp: { exId: 'comp_rialzo', sides: 2 } } },
+      { name: 'Un blocco, due gambe', test: '2 serie da 8, un secondo in alto, schiena lunga.', roles: { comp: { exId: 'comp_blocco', sides: 1 }, lsit: { exId: 'anca_lsit', onlyNote: 'Distendi una gamba, cambiandola a ogni serie.' } } },
+      { name: 'A terra', test: 'Mani a terra oltre le ginocchia e talloni che si sollevano.', roles: { comp: { exId: 'anca_compressioni', sides: 1, note: 'Porta le mani più avanti quando diventa facile.' }, lsit: { exId: 'anca_lsit', onlyNote: 'Distendi una gamba, cambiandola a ogni serie.' } } }
+    ] }
+  ];
 
   // Nomi della versione 0.1.0: servono a capire se l’utente aveva già modificato un esercizio a mano.
   const LEGACY_NAMES = {
@@ -634,5 +710,5 @@ Konrad A. et al. (2024) J Sport Health Sci 13:186–194 — progressi in almeno 
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
-  window.Data = { GROUPS, PNF_DEFAULT, EXERCISES, TESTS, THEORY, LEGACY_NAMES, defaultSettings, exercisesMap, emptyState, uid };
+  window.Data = { GROUPS, LADDERS, PNF_DEFAULT, EXERCISES, TESTS, THEORY, LEGACY_NAMES, defaultSettings, exercisesMap, emptyState, uid };
 })();

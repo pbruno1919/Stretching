@@ -82,7 +82,8 @@
       }
       pr.push({ torso: 1, z: (cam(J.p)[2] + cam(J.c)[2]) / 2 }); seg(J.c, J.nb, 16, C.ink, ''); pr.push({ head: 1, z: cam(J.hd)[2] });
       (def.box || []).forEach(b => pr.push({ box: b, z: cam(b.c)[2] + (b.under ? 60 : 0) }));
-      if (def.line) { const l = def.line(J); pr.push({ line: l, z: Math.min(cam(l[0])[2], cam(l[1])[2]) - 10 }); }
+      (def.line ? [def.line(J)] : def.lines ? def.lines(J) : []).forEach(l => pr.push({ line: l, z: Math.min(cam(l[0])[2], cam(l[1])[2]) - 10 }));
+      if (def.load) def.load(J).forEach(q => pr.push({ a: q.a, b: q.b, w: q.w, col: C.band, key: '', z: (cam(q.a)[2] + cam(q.b)[2]) / 2 }));
       if (view !== 'top') { // ombra a terra: aiuta a leggere la profondità
         const sh = el('g', { opacity: .1 }, live), fl = p => [p[0], p[1], 0];
         pr.forEach(q => { if (q.a) { const A = cam(fl(q.a)), B = cam(fl(q.b)); el('path', { d: `M${pt(A)} L${pt(B)}`, stroke: C.ink, 'stroke-width': f1(q.w), 'stroke-linecap': 'round' }, sh); } });
@@ -104,9 +105,9 @@
       pr.forEach(q => {
         if (q.torso) { const P = [J.shL, J.shR, J.hR, J.hL].map(cam), k = P[0][3], d = 'M' + P.map(pt).join(' L') + 'Z'; for (const [c, w] of [[C.paper, 45], [C.ink, 40]]) el('path', { d, fill: c, stroke: c, 'stroke-width': f1(w * k), 'stroke-linejoin': 'round' }, live); mus('torso'); }
         else if (q.head) { const h = cam(J.hd); el('circle', { cx: f1(h[0]), cy: f1(h[1]), r: f1(29.5 * h[3]), fill: C.paper }, live); el('circle', { cx: f1(h[0]), cy: f1(h[1]), r: f1(27 * h[3]), fill: C.ink }, live); }
-        else if (q.box) { const b = q.box, [x, y, z] = b.c, [a, w, h] = b.s.map(v => v / 2), az = (def.az == null ? 42 : def.az), sx = Math.cos(az * Math.PI / 180) >= 0 ? 1 : -1, sy = Math.sin(az * Math.PI / 180) >= 0 ? 1 : -1, st = { stroke: '#8F7650', 'stroke-width': 1.5 };
-          if (view !== 'top') { poly([[x + sx * a, y - w, z - h], [x + sx * a, y + w, z - h], [x + sx * a, y + w, z + h], [x + sx * a, y - w, z + h]], Object.assign({ fill: C.wood2 }, st), live); poly([[x - a, y + sy * w, z - h], [x + a, y + sy * w, z - h], [x + a, y + sy * w, z + h], [x - a, y + sy * w, z + h]], Object.assign({ fill: C.wood3 }, st), live); }
-          poly([[x - a, y - w, z + h], [x + a, y - w, z + h], [x + a, y + w, z + h], [x - a, y + w, z + h]], Object.assign({ fill: C.wood }, st), live); }
+        else if (q.box) { const b = q.box, [x, y, z] = b.c, [a, w, h] = b.s.map(v => v / 2), az = (def.az == null ? 42 : def.az), sx = Math.cos(az * Math.PI / 180) >= 0 ? 1 : -1, sy = Math.sin(az * Math.PI / 180) >= 0 ? 1 : -1, st = { stroke: b.soft ? '#7466AE' : '#8F7650', 'stroke-width': 1.5 }, F = b.soft ? ['#B5A8E0', '#9C8DD1', '#8B7AC7'] : [C.wood, C.wood2, C.wood3];
+          if (view !== 'top') { poly([[x + sx * a, y - w, z - h], [x + sx * a, y + w, z - h], [x + sx * a, y + w, z + h], [x + sx * a, y - w, z + h]], Object.assign({ fill: F[1] }, st), live); poly([[x - a, y + sy * w, z - h], [x + a, y + sy * w, z - h], [x + a, y + sy * w, z + h], [x - a, y + sy * w, z + h]], Object.assign({ fill: F[2] }, st), live); }
+          poly([[x - a, y - w, z + h], [x + a, y - w, z + h], [x + a, y + w, z + h], [x - a, y + w, z + h]], Object.assign({ fill: F[0] }, st), live); }
         else if (q.line) el('path', { d: `M${pt(cam(q.line[0]))} L${pt(cam(q.line[1]))}`, stroke: def.lineCol || C.band, 'stroke-width': 6, 'stroke-linecap': 'round' }, live);
         else { cap(q.a, q.b, q.w, q.col); if (q.key) mus(q.key); if (q.hinge) { const h = cam(q.b); el('circle', { cx: f1(h[0]), cy: f1(h[1]), r: f1(q.hinge * h[3]), fill: C.paper }, live); } }
       });
@@ -151,6 +152,46 @@
   { const P = (x, t, h) => ({ p: [x, 0, 248], t, L: { a: [0, 122, 12], pole: [1, .2, 0], t: [1, .3, 0] }, R: { a: [0, -122, 12], pole: [1, -.2, 0], t: [1, -.3, 0] }, l: { h: [h[0], h[1], h[2]], pole: [-.4, 1, 0] }, r: { h: [h[0], -h[1], h[2]], pole: [-.4, -1, 0] } });
     D.add_standing_pancake = { both: 1, az: 40, mat: [-110, 190, -180, 180], keys: [[P(-6, [.2, 0, 1], [60, 70, 230]), 1.6, .4], [P(-52, [1, 0, .02], [80, 40, 110]), 1.6, 0], [P(-46, [.8, 0, -.62], [66, 34, 20]), 1.4, 1.6]], mus: [{ seg: 'thL', side: 'in' }, { seg: 'thR', side: 'in' }, { seg: 'thL', side: 'back', op: .6 }, { seg: 'thR', side: 'back', op: .6 }], center: [0, 0, 180] }; }
 
+  // ================================================================= SCALE PANCAKE E COMPRESSIONI (0.9.0)
+  // Rialzi morbidi (soft), sedia con schienale, zaino e cinghie sono attrezzi disegnati qui.
+  { const chair = (x, back) => [{ c: [x, 0, 118], s: [112, 120, 12], under: 1 }].concat([[-48, -52], [-48, 52], [48, -52], [48, 52]].map(q => ({ c: [x + q[0], q[1], 56], s: [9, 9, 112], under: 1 })), back ? [{ c: [x + back * 50, 0, 226], s: [8, 120, 60], under: back < 0 ? 1 : 0 }, { c: [x + back * 50, -54, 165], s: [8, 9, 90], under: 1 }, { c: [x + back * 50, 54, 165], s: [8, 9, 90], under: 1 }] : []);
+    const both = (o, f) => { const L = f(1), R = f(-1); return Object.assign(o, { L: L[0], l: L[1], R: R[0], r: R[1] }); };
+    const inn = (o) => [{ seg: 'thL', side: 'in' }, { seg: 'thR', side: 'in' }].concat(o || []), low = { seg: 'torso', side: 'back', t: [-.05, .3], op: .85 };
+    const seatLeg = S => ({ k: [92, S * 128, 152], a: [112, S * 142, 14], t: [.7, S * .55, 0] });
+    // sulla sedia: bacino che ruota, discesa del busto
+    const SC = (px, t, n, h) => both({ p: [px, 0, 144], t, n }, S => [seatLeg(S), { h: [h[0], S * h[1], h[2]], pole: [-.3, S, -.2] }]);
+    D.pan_bacino_sedia = { both: 1, box: chair(-14), keys: [[SC(12, [-.42, 0, 1], [.75, 0, .7], [70, 84, 172]), 1.8, .5], [SC(-6, [.24, 0, 1], [.05, 0, 1], [64, 78, 174]), 1.8, .8]], mus: [low, { seg: 'torso', side: 'front', t: [0, .3], op: .5 }], center: [30, 0, 170], az: 66, still: 3.4 };
+    D.pan_sedia = { both: 1, box: chair(-14), keys: [[SC(-2, [.1, 0, 1], [.1, 0, 1], [70, 84, 172]), 1.8, .5], [SC(-10, [1, 0, .78], [1, 0, .7], [138, 66, 100]), 2.4, 1.6]], mus: inn([{ seg: 'torso', side: 'back', t: [0, .35], op: .5 }]), center: [40, 0, 170], az: 38, still: 4 };
+    // in piedi a gambe larghe
+    const ST = (px, z, kx, t, n, h) => both({ p: [px, 0, z], t, n }, S => [{ a: [0, S * 124, 12], pole: [1, S * kx, 0], t: [1, S * .4, 0] }, { h: [h[0], S * h[1], h[2]], pole: [-.2, S, .2] }]);
+    const back = [{ seg: 'thL', side: 'back', op: .7 }, { seg: 'thR', side: 'back', op: .7 }];
+    D.pan_piedi_sedia = { both: 1, az: 52, box: chair(196, 1), mat: [-120, 280, -180, 180], keys: [[ST(-66, 206, .5, [1, 0, .16], [1, 0, .1], [172, 40, 142]), 1.8, .4], [ST(-66, 246, .2, [1, 0, -.06], [1, 0, -.1], [172, 40, 142]), 2, 1.4]], mus: inn(back), center: [50, 0, 150], still: 3 };
+    D.pan_piedi_blocchi = { both: 1, az: 44, box: [{ c: [112, 40, 35], s: [44, 30, 70] }, { c: [112, -40, 35], s: [44, 30, 70] }], mat: [-120, 200, -180, 180], keys: [[ST(-56, 200, .5, [1, 0, -.1], [1, 0, -.2], [112, 40, 84]), 1.8, .4], [ST(-56, 247, .2, [1, 0, -.42], [1, 0, -.6], [112, 40, 84]), 2, 1.4]], mus: inn(back), center: [20, 0, 150], still: 3 };
+    const pack = J => [{ a: add(add(J.p, mul(J.t, 62)), mul(J.front, -42)), b: add(add(J.p, mul(J.t, 118)), mul(J.front, -42)), w: 58 }];
+    const strap = S => ({ f: [26, S * 34, -48], pole: [0, S, -1] });
+    const GM = (px, t, n) => both({ p: [px, 0, 247], t, n }, S => [{ a: [0, S * 124, 12], pole: [1, S * .2, 0], t: [1, S * .4, 0] }, strap(S)]);
+    D.pan_piedi_zaino = { both: 1, az: 40, load: pack, mat: [-120, 190, -180, 180], keys: [[GM(-6, [.12, 0, 1], [.1, 0, 1]), 1.8, .5], [GM(-50, [1, 0, .22], [1, 0, .3]), 2.4, .9]], mus: inn(back), center: [10, 0, 190], still: 4 };
+    // seduto su un rialzo: z = altezza del rialzo, r = distanza dei talloni (più vicini = ginocchia piegate)
+    const seat = (z) => z > 60 ? [{ c: [-6, 0, 24], s: [92, 116, 48], under: 1 }, { c: [-6, 0, (z + 48) / 2], s: [100, 124, z - 48], under: 1, soft: 1 }] : z > 30 ? [{ c: [-6, 0, z / 4], s: [88, 112, z / 2], under: 1 }, { c: [-6, 0, z * .75], s: [88, 112, z / 2], under: 1 }] : [{ c: [-6, 0, z / 2], s: [88, 112, z], under: 1 }];
+    const RZ = (z, r, t, n, h, px) => both({ p: [px || 0, 0, z + 26], t, n }, S => [{ a: [Math.cos(.82) * r, S * (Math.sin(.82) * r + 22), 16], pole: [.1, 0, 1], t: [.25, S * .2, 1] }, h.f ? { f: [h.f[0], S * h.f[1], h.f[2]], pole: [0, S, -.6] } : { h: [h[0], S * h[1], h[2]], pole: [-.5, S, .3] }]);
+    const mt = [-80, 270, -250, 250];
+    D.pan_bacino_rialzo = { both: 1, mat: mt, box: seat(80), keys: [[RZ(80, 214, [-.42, 0, 1], [.75, 0, .7], [66, 66, 128], 12), 1.8, .5], [RZ(80, 214, [.24, 0, 1], [.05, 0, 1], [72, 66, 130], -4), 1.8, .8]], mus: [low, { seg: 'torso', side: 'front', t: [0, .3], op: .5 }], center: [60, 0, 120], az: 66, still: 3.4 };
+    D.pan_rialzo = { both: 1, mat: mt, box: seat(80), keys: [[RZ(80, 214, [.08, 0, 1], [.05, 0, 1], [80, 60, 130]), 1.8, .5], [RZ(80, 214, [1, 0, .72], [1, 0, .7], [176, 34, 36], -6), 2.4, 1.6]], mus: inn([{ seg: 'torso', side: 'back', t: [0, .35], op: .5 }]), center: [70, 0, 110], az: 34, still: 4 };
+    D.pan_blocchi = { both: 1, mat: mt, box: seat(50), keys: [[RZ(50, 258, [.08, 0, 1], [.05, 0, 1], [96, 44, 40]), 1.8, .5], [RZ(50, 258, [1, 0, .66], [1, 0, .6], [198, 38, 18], -4), 2.4, 1.6]], mus: inn(), center: [75, 0, 100], az: 34, still: 4 };
+    D.pan_cinghie = { both: 1, mat: mt, box: seat(26).concat([{ c: [216, 40, 13], s: [70, 40, 26], under: 1 }, { c: [216, -40, 13], s: [70, 40, 26], under: 1 }]), lines: J => [[J.wL, J.tL], [J.wR, J.tR]], keys: [[RZ(26, 268, [.12, 0, 1], [.1, 0, 1], [96, 86, 74]), 1.8, .5], [RZ(26, 268, [1, 0, .3], [1, 0, .4], [196, 74, 42], -2), 2.6, 1.8]], mus: inn(), center: [80, 0, 90], az: 34, still: 4.2 };
+    // compressioni: una gamba alla volta sulla sedia e sul rialzo, poi insieme sul blocco
+    const CH = (L) => ({ p: [0, 0, 150], t: [.04, 0, 1], L, R: { k: [140, -36, 150], a: [142, -38, 14], t: [1, 0, 0] }, l: { h: [8, 84, 146], pole: [-1, .4, 0], d: [.3, 0, -1] }, r: { h: [8, -84, 146], pole: [-1, -.4, 0], d: [.3, 0, -1] } });
+    const flex = [{ seg: 'thL', side: 'front', t: [.02, .75] }, { seg: 'torso', side: 'front', t: [-.02, .3], op: .6 }];
+    D.comp_sedia_ginocchio = { az: 62, box: chair(6), keys: [[CH({ k: [140, 36, 150], a: [142, 38, 14], t: [1, 0, 0] }), 1.2, .4], [CH({ k: [122, 34, 226], a: [146, 36, 96], t: [1, 0, .15] }), 1.2, 3]], mus: flex, center: [60, 0, 170], still: 3 };
+    D.comp_sedia_tesa = { az: 62, box: chair(6), keys: [[CH({ k: [126, 40, 82], a: [236, 46, 16], t: [.3, 0, 1] }), 1.2, .4], [CH({ k: [140, 40, 134], a: [260, 46, 118], t: [0, 0, 1] }), 1.4, 1.2]], mus: flex, center: [80, 0, 160], still: 2.6 };
+    const lg = (z0, a, S, z) => { const c = Math.cos(a), q = Math.sin(a), H = z0 + 26, d = Math.sqrt(Math.max(1, 266 * 266 - (H - z) * (H - z))); return { a: [c * d, S * (q * d + 22), z], pole: [0, 0, 1], t: [.2, S * .1, 1] }; };
+    const CR = (z0, a, zl, zr, x) => ({ p: [0, 0, z0 + 26], t: [.12, 0, 1], L: lg(z0, a, 1, zl), R: lg(z0, a, -1, zr), l: { h: [x, 40, 20], pole: [-1, 1, 0] }, r: { h: [x, -40, 20], pole: [-1, -1, 0] } });
+    D.comp_rialzo = { az: 74, mat: mt, box: seat(80), keys: [[CR(80, .5, 16, 16, 74), 1.2, .4], [CR(80, .5, 70, 16, 74), 1.4, 1.2]], mus: flex, center: [90, 0, 110], still: 2.6 };
+    { const Q = (x, z, tz) => ({ p: [x, 0, z], t: [1, 0, tz], n: [1, 0, .05], L: { a: [-62, 240, 14], pole: [0, 0, 1], t: [1, .15, 0] }, R: { k: [-70, -30, 14], a: [-212, -30, 12], t: [-1, 0, 0] }, l: { h: [80, 46, 26], pole: [-1, .4, 0], d: [1, 0, 0] }, r: { h: [80, -46, 26], pole: [-1, -.4, 0], d: [1, 0, 0] } });
+      D.add_rockback_lato = { az: 40, mat: [-270, 170, -120, 280], keys: [[Q(-70, 153, -.02), 1.8, .5], [Q(-164, 117, -.06), 2.2, 1.4]], mus: [{ seg: 'thL', side: 'in' }], center: [-40, 60, 90], still: 3.6 }; }
+    D.comp_blocco = { both: 1, az: 34, mat: mt, box: seat(26), keys: [[CR(26, .62, 16, 16, 100), 1.2, .4], [CR(26, .62, 70, 70, 100), 1.4, 1.2]], mus: [{ seg: 'thL', side: 'front' }, { seg: 'thR', side: 'front' }], center: [90, 0, 90], still: 2.6 };
+  }
+
   // ---------------------------------------------------------------- montaggio
   const live = new Set(); let raf = 0; const t0 = performance.now();
   function loop(now) { raf = 0; for (const a of live) { if (!a.svg.isConnected) { live.delete(a); continue; } a.frame((now - t0) / 1000); } if (live.size) raf = requestAnimationFrame(loop); }
@@ -159,6 +200,7 @@
     const svg = el('svg', { class: 'sanim', role: 'img', fill: 'none', 'aria-label': view === 'top' ? 'Animazione vista dall’alto' : 'Animazione in prospettiva' });
     host.innerHTML = ''; host.appendChild(svg);
     const frame = build(svg, def, view);
+    if (opts && opts.still) { frame(def.still == null ? 0 : def.still); return true; }
     if (opts && opts.t != null) { frame(opts.t); return true; }
     frame((performance.now() - t0) / 1000); live.add({ svg, frame }); if (!raf) raf = requestAnimationFrame(loop);
     return true;

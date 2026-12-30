@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.8.0';
+  const VERSION = '0.9.0';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -87,7 +87,7 @@
   };
   const FAM_ORDER = ['br', 'tm', 'pnf', 'dyn'];
   const famOf = e => !e ? 'br' : e.kind === 'mob' ? 'dyn' : e.pnf ? 'pnf' : e.kind === 'hold' ? 'tm' : 'br';
-  function famOfItem(it) { const e = ex(it.exId); if (!e) return 'br'; if (it.usePnf) return 'pnf'; const m = itemMode(it); return m === 'reps' || e.kind === 'mob' ? 'dyn' : m === 'time' ? 'tm' : 'br'; }
+  function famOfItem(it) { const e = ex(it.exId); if (!e) return 'br'; if (it.usePnf) return 'pnf'; const m = itemMode(it); return m === 'reps' || (e.kind === 'mob' && !it.ladder) ? 'dyn' : m === 'time' ? 'tm' : 'br'; }
   const famIcon = k => FAM[k].icon;
   const NAVI = {
     home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h11M4 18h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19.5" cy="17.5" r="2.5" fill="currentColor"/></svg>',
@@ -129,17 +129,43 @@
   function itemMode(it) { const e = ex(it.exId); return it.mode || (e && e.kind === 'breath' ? 'breath' : e && e.kind === 'mob' ? 'reps' : 'time'); }
   function itemPhases(it) { const e = ex(it.exId); return it.phases || (e && e.def && e.def.phases) || null; }
   function itemReps(it) { const e = ex(it.exId); return it.reps || (e && e.def.reps) || 10; }
+  // ---------------------------------------------------------------- scale di progressione (pancake, compressioni)
+  const ladder = id => D.LADDERS.find(l => l.id === id);
+  const ladState = id => { S.ladders = S.ladders || {}; return S.ladders[id] || (S.ladders[id] = { level: 0, since: todayISO(), tests: [], log: [] }); };
+  const ladLevel = id => { const L = ladder(id); return Math.max(0, Math.min(L.levels.length - 1, ladState(id).level || 0)); };
+  /** Una voce { ladder, role } diventa l’esercizio del livello attuale; le altre restano come sono. */
+  function atLevel(it) {
+    const L = it && it.ladder && it.lv == null ? ladder(it.ladder) : null; if (!L) return it;
+    const n = ladLevel(L.id), r = L.levels[n].roles[it.role]; if (!r || !ex(r.exId)) return Object.assign({}, it, { lv: n });
+    const o = Object.assign({}, it, r, { lv: n });
+    o.note = r.onlyNote || [it.note, r.note].filter(Boolean).join(' ');
+    if (r.titleAdd) o.title = exName(r.exId) + ' · ' + r.titleAdd;
+    return o;
+  }
+  const ladPasses = id => { const st = ladState(id); let n = 0; for (let i = st.tests.length - 1; i >= 0 && st.tests[i].ok; i--) n++; return Math.min(2, n); };
+  /** Scale usate da un gruppo di routine (solo dove c’è l’esercizio principale della scala). */
+  const laddersIn = rs => D.LADDERS.filter(L => rs.some(r => (r.items || []).some(it => it.ladder === L.id && it.role === L.main)));
+  function ladCard(L, open) {
+    const n = ladLevel(L.id), V = L.levels[n], st = ladState(L.id), k = ladPasses(L.id), nx = L.levels[n + 1], today = st.tests.length && st.tests[st.tests.length - 1].date === todayISO() ? st.tests[st.tests.length - 1] : null;
+    return `<details class="lad" data-lad="${L.id}" ${open ? 'open' : ''}><summary><div><b>${esc(L.name)}</b><div class="bs">Livello ${n} · ${esc(V.name)}</div></div><span class="ldots" aria-label="Livello ${n} di ${L.levels.length - 1}">${L.levels.map((_, i) => `<i class="${i < n ? 'done' : i === n ? 'cur' : ''}"></i>`).join('')}</span></summary>
+      <div class="ltest"><span class="lab">La prova</span><p>${esc(V.test)}</p><p class="small muted">Vale solo senza dolore. ${nx ? 'Superala in due sedute di fila per salire.' : 'È l’ultimo livello.'}</p></div>
+      <div class="grid2"><button class="btn small ${today && today.ok ? 'primary' : ''}" data-act="ladTest" data-id="${L.id}" data-ok="1">Superata oggi</button><button class="btn small ${today && !today.ok ? 'primary' : ''}" data-act="ladTest" data-id="${L.id}" data-ok="0">Non ancora</button></div>
+      ${nx ? `<div class="lnext small"><span class="muted">${k} di 2 superate</span><span class="muted">Poi: ${esc(nx.name)}</span></div>` : ''}
+      <div class="${n && nx ? 'grid2' : ''}">${n ? `<button class="btn small ghost ${nx ? '' : 'block'}" data-act="ladMove" data-id="${L.id}" data-d="-1">Scendi al livello ${n - 1}</button>` : ''}${nx ? `<button class="btn small ${k >= 2 ? 'red' : 'ghost'} ${n ? '' : 'block'}" data-act="ladMove" data-id="${L.id}" data-d="1">Passa al livello ${n + 1}</button>` : ''}</div></details>`;
+  }
+  const ladOpen = id => !!(ui.ladOpen && ui.ladOpen[id]);
   /** Sequenza di passi di una routine: preparazione, tenute a tempo o a respiri, ripetizioni, fasi PNF, cambio lato, pause. */
   function buildSteps(r) {
-    const st = S.settings, steps = [], bs = breathSec(), rs = repSec();
-    r.items.forEach((it, i) => {
-      const e = ex(it.exId); if (!e) return;
+    const st = S.settings, steps = [], bs = breathSec();
+    r.items.forEach((it0, i) => {
+      const it = atLevel(it0), e = ex(it.exId); if (!e) return;
+      const rs = (e.def && +e.def.repSec) || repSec();
       const sides = it.sides === 2 ? [1, 2] : [0];
       const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it);
       const base = { item: i, exId: it.exId, sets: it.sets || 1 };
       const B = (x, o) => steps.push(Object.assign({}, base, x, o));
       const holdBr = (x, n, ph, cue) => B(x, { kind: 'hold', unit: 'resp', n, sec: n * bs, ph, cue: cue || '' });
-      const reps = (x, n, ph) => B(x, { kind: 'mob', unit: 'rep', n, sec: n * rs, ph, cue: n + ' ripetizioni lente e controllate' });
+      const reps = (x, n, ph) => B(x, { kind: 'mob', unit: 'rep', n, rs, sec: n * rs, ph, cue: n + ' ripetizioni lente e controllate' });
       const pnfBlock = (x, label) => {
         holdBr(x, pnf.relax, label || 'Relax', 'Rilassati in allungamento');
         for (let c = 1; c <= pnf.cycles; c++) {
@@ -224,6 +250,7 @@
     }
     if (old < 3) S.routines = S.routines.filter(r => r.id !== 'prova');   // la routine di prova non serve più
     S.schema = 3;
+    S.ladders = S.ladders || {}; D.LADDERS.forEach(L => { const st = ladState(L.id); st.tests = st.tests || []; st.log = st.log || []; });
     tidyReplaced();
   }
   /** Programma "replace" importato con una versione precedente alla 0.6.0, che aggiungeva senza togliere: una volta sola
@@ -242,11 +269,13 @@
   }
   /** Vista dell'animazione: "base" (disegno), "persp" o "top" per gli esercizi che hanno anche le viste 3D (anim3d.js). */
   const has3d = id => !!(window.Stretch3D && Stretch3D.has(id));
-  const animView = id => has3d(id) ? (S && S.settings.animView) || 'persp' : 'base';
+  const has2d = id => !!(window.StretchAnim && StretchAnim.has(id));
+  const hasAnim = id => has2d(id) || has3d(id);
+  const animView = id => { if (!has3d(id)) return 'base'; const v = (S && S.settings.animView) || 'persp'; return v === 'base' && !has2d(id) ? 'persp' : v; };
   function viewChips(id) {
     if (!has3d(id)) return '';
     const v = animView(id);
-    return `<div class="vchips" role="group" aria-label="Vista dell’animazione">${[['persp', 'Prospettiva'], ['top', 'Dall’alto'], ['base', 'Disegno']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="setView" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
+    return `<div class="vchips" role="group" aria-label="Vista dell’animazione">${[['persp', 'Prospettiva'], ['top', 'Dall’alto'], ['base', 'Disegno']].filter(x => x[0] !== 'base' || has2d(id)).map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="setView" data-v="${k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
   }
   /** Monta le animazioni delle posizioni (anim.js) dove c'è un riquadro data-anim. */
   function mountAnims(root) {
@@ -254,13 +283,15 @@
     (root || document).querySelectorAll('[data-anim]:not([data-mounted])').forEach(el => {
       el.setAttribute('data-mounted', '1');
       const v = animView(el.dataset.anim);
+      if (el.dataset.still && !has2d(el.dataset.anim) && has3d(el.dataset.anim)) { if (Stretch3D.mount(el, el.dataset.anim, 'persp', { still: true })) el.classList.add('has-anim'); return; }
       if (!el.dataset.still && v !== 'base' && Stretch3D.mount(el, el.dataset.anim, v)) { el.classList.add('has-anim'); return; }
       if (StretchAnim.mount(el, el.dataset.anim, el.dataset.still ? { still: true } : null)) el.classList.add('has-anim');
     });
   }
   new MutationObserver(() => mountAnims()).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('toggle', ev => { const d = ev.target; if (d && d.classList && d.classList.contains('famsec')) { ui.famClosed = ui.famClosed || {}; ui.famClosed[d.dataset.fam] = !d.open; }
-    if (d && d.classList && d.classList.contains('sblk')) { ui.schOpen = ui.schOpen || {}; ui.schOpen[d.dataset.sb] = d.open; } }, true);
+    if (d && d.classList && d.classList.contains('sblk')) { ui.schOpen = ui.schOpen || {}; ui.schOpen[d.dataset.sb] = d.open; }
+    if (d && d.classList && d.classList.contains('lad')) { ui.ladOpen = ui.ladOpen || {}; ui.ladOpen[d.dataset.lad] = d.open; } }, true);
   function start() {
     $('#nav').style.display = '';
     renderNav(); render(); registerSW(); nativeStart();
@@ -465,8 +496,8 @@
   function rtag(r, cls) { return `<span class="rtag ${rk(r)} ${cls || ''}">${esc(r.tag || (r.name || '?').charAt(0).toUpperCase())}</span>`; }
   /** Primo esercizio della routine (non di riscaldamento) che ha un'animazione: va nella miniatura del banner. */
   function heroEx(r) {
-    const its = r.items.filter(it => !it.warm).concat(r.items.filter(it => it.warm));
-    const it = its.find(it => window.StretchAnim && StretchAnim.has(it.exId)); return it ? it.exId : null;
+    const its = r.items.filter(it => !it.warm).concat(r.items.filter(it => it.warm)).map(atLevel);
+    const it = its.find(it => hasAnim(it.exId)); return it ? it.exId : null;
   }
   function afterNext(nx) {
     const ps = progState(), main = rs => rs.filter(r => !r.extra);
@@ -511,9 +542,11 @@
         <div class="pbar">${Array.from({ length: B.weeks }, (_, k) => `<i class="${k + 1 < ps.week ? 'done' : k + 1 === ps.week ? 'cur' : ''}"></i>`).join('')}</div>
         <div class="ps">settimana ${ps.week} di ${B.weeks}${ps.over ? ' · programma finito' : nb ? ' · poi “' + esc(nb.name || 'Blocco ' + (ps.b + 2)) + '”' : ''}</div></div>`;
     }
+    const lads = ps ? laddersIn(ps.routines) : [];
+    const ladBox = lads.length ? `<div class="ocard lads"><div class="oh"><b>I tuoi livelli</b><span>un passo alla volta</span></div>${lads.map(L => ladCard(L, ladOpen(L.id))).join('')}</div>` : '';
     const nxt = after ? `<button class="nextr" data-act="openRoutine" data-id="${after.id}">${rtag(after)}<div><div class="nn">Prossima: ${esc(after.name)}</div><div class="ns">${Math.round(routineSec(after) / 60)} min · ${routineGroups(after).slice(0, 3).map(([g]) => esc(GNAME[g]).toLowerCase()).join(', ')}</div></div><span class="arr">›</span></button>` : '';
     return `<div class="wrap">${updBanner()}${packBanner()}<div class="ohead">${brand()}<span class="small muted">${esc(dateTxt)}</span></div>
-      ${progPick()}<div class="two oggi"><div>${hero}</div><div>${week}${prog}${nxt}</div></div></div>`;
+      ${progPick()}<div class="two oggi"><div>${hero}</div><div>${week}${ladBox}${prog}${nxt}</div></div></div>`;
   }
   /** Scheda: programma a blocchi con le routine, e la libreria degli esercizi. */
   function viewSch() {
@@ -541,7 +574,7 @@
       <button class="newr" data-act="newRoutine">+ Nuova routine</button></div>`;
   }
   function srow(r, max) {
-    const sec = routineSec(r), its = r.items.filter(it => !it.warm), shown = its.slice(0, its.length > 5 ? 4 : 5);
+    const sec = routineSec(r), its = r.items.filter(it => !it.warm).map(atLevel), shown = its.slice(0, its.length > 5 ? 4 : 5);
     return `<button class="srr" data-act="openRoutine" data-id="${r.id}"><div class="rtop">${rtag(r)}<div class="rn">${esc(r.name)}${r.extra ? '<small> · facoltativa</small>' : ''}</div><span class="rm">${Math.round(sec / 60)}′</span></div>
       <div class="kbar"><i class="${rk(r)}" style="width:${Math.max(6, sec / max * 100)}%"></i></div>
       <div class="th">${shown.map(it => `<div class="anim-slot" data-anim="${it.exId}" data-still="1"></div>`).join('')}${its.length > shown.length ? `<span class="more">+${its.length - shown.length}</span>` : ''}</div></button>`;
@@ -608,7 +641,7 @@
       const e = ex(it.exId), h = itemHuman(it), fam = famOfItem(it), off = skip.has(i);
       return `<div class="rcard ${off ? 'off' : ''}">
         <div class="thumb anim-slot light" data-anim="${it.exId}" data-still="1" data-act="zoomAnim" data-ex="${it.exId}" role="button" aria-label="Ingrandisci l’animazione"><span class="zoomhint" aria-hidden="true"></span></div>
-        <div class="rc-body"><div class="rc-top"><span class="n">${pad(i + 1)}</span>${famIcon(fam)}<span class="fam-l">${FAM[fam].short}</span>${it.jolly ? '<span class="jolly">Jolly</span>' : ''}</div>
+        <div class="rc-body"><div class="rc-top"><span class="n">${pad(i + 1)}</span>${famIcon(fam)}<span class="fam-l">${FAM[fam].short}</span>${it.jolly ? '<span class="jolly">Jolly</span>' : ''}${it.ladder && it.role === ladder(it.ladder).main ? `<span class="jolly lvl">Livello ${it.lv}</span>` : ''}</div>
           <div class="nm">${esc(itName(it))}</div>${it.note ? `<div class="booknote">${esc(it.note)}</div>` : ''}
           <div class="sub">${esc(h.main)}</div>${h.pnf ? `<div class="sub pnfl">${esc(h.pnf)}</div>` : ''}
           ${it.jolly ? `<button class="btn small jbtn" data-act="nextJolly" data-id="${r.id}">Cambia esercizio</button>` : ''}
@@ -638,10 +671,10 @@
       <div class="between" style="margin-top:20px"><span class="lab">Posizioni</span><span class="small muted">circa ${minLabel(routineSec(r))}</span></div>
       ${r.items.map((it, i) => {
         const pnf = itemPnf(it), mode = itemMode(it), phases = itemPhases(it);
-        const canPnf = phases ? phases.some(p => p.t === 'pnf') : mode !== 'reps';
-        return `<div class="edit-item"><div class="between"><b style="font-weight:500">${pad(i + 1)} · ${it.pool ? 'Jolly: a rotazione' : esc(itName(it))}</b>
+        const canPnf = it.ladder ? false : phases ? phases.some(p => p.t === 'pnf') : mode !== 'reps';
+        return `<div class="edit-item"><div class="between"><b style="font-weight:500">${pad(i + 1)} · ${it.pool ? 'Jolly: a rotazione' : esc(itName(atLevel(it)))}</b>
           <div class="row" style="gap:4px"><button class="btn small icon ghost" data-act="mvItem" data-i="${i}" data-d="-1" aria-label="Su">↑</button><button class="btn small icon ghost" data-act="mvItem" data-i="${i}" data-d="1" aria-label="Giù">↓</button><button class="btn small icon ghost" data-act="rmItem" data-i="${i}" aria-label="Rimuovi">${ICON.x}</button></div></div>
-          ${phases ? `<div class="phases">${phases.map((p, j) => `<div class="phr"><span>${esc(p.label || '')}${p.t === 'pnf' ? ' · PNF' : ''}</span>${p.t === 'pnf' ? '' : `<input type="number" inputmode="numeric" data-ph="${i}" data-pj="${j}" value="${p.n}"><small>${p.t === 'breath' ? 'resp' : p.t === 'reps' ? 'rip.' : 's'}</small>`}</div>`).join('')}</div>` : `
+          ${it.ladder ? `<p class="small muted" style="margin:8px 0 0">Segue il livello ${ladLevel(it.ladder)} di ${esc(ladder(it.ladder).name)}: l’esercizio cambia quando cambi livello.</p>` : phases ? `<div class="phases">${phases.map((p, j) => `<div class="phr"><span>${esc(p.label || '')}${p.t === 'pnf' ? ' · PNF' : ''}</span>${p.t === 'pnf' ? '' : `<input type="number" inputmode="numeric" data-ph="${i}" data-pj="${j}" value="${p.n}"><small>${p.t === 'breath' ? 'resp' : p.t === 'reps' ? 'rip.' : 's'}</small>`}</div>`).join('')}</div>` : `
           <div class="nums"><div><small>Conta</small><select data-it="${i}" data-k="mode"><option value="time" ${mode === 'time' ? 'selected' : ''}>secondi</option><option value="breath" ${mode === 'breath' ? 'selected' : ''}>respiri</option><option value="reps" ${mode === 'reps' ? 'selected' : ''}>ripetizioni</option></select></div>
           <div><small>${pnf ? '(con PNF non serve)' : mode === 'time' ? 'Secondi' : mode === 'breath' ? 'Respiri' : 'Ripetizioni'}</small><input type="number" inputmode="numeric" data-it="${i}" data-k="${mode === 'time' ? 'sec' : 'reps'}" value="${mode === 'time' ? (it.sec || 30) : itemReps(it)}"></div></div>`}
           <div class="nums"><div><small>Serie</small><input type="number" inputmode="numeric" data-it="${i}" data-k="sets" value="${it.sets}"></div>
@@ -671,7 +704,9 @@
 
   /** Jolly: una posizione con it.pool propone ogni volta un esercizio diverso (in base alle sedute fatte); “Cambia” passa al successivo. */
   function withJolly(r) {
-    if (!r || !r.items.some(it => it.pool && it.pool.length)) return r;
+    if (!r) return r;
+    if (r.items.some(it => it.ladder)) r = Object.assign({}, r, { items: r.items.map(atLevel) });
+    if (!r.items.some(it => it.pool && it.pool.length)) return r;
     const n = S.sessions.filter(s => s.routineId === r.id).length, off = ui.jolly && ui.jolly.id === r.id ? ui.jolly.n : 0;
     return Object.assign({}, r, { items: r.items.map(it => {
       const pool = (it.pool || []).filter(x => ex(x.exId)); if (!pool.length) return it;
@@ -800,7 +835,7 @@
       const n = run.steps.slice(run.i + 1).find(x => x.item !== s.item);
       $('#sNext').innerHTML = n ? `<span class="lbl">Poi</span><span>${esc(itName(run.r.items[n.item]))}</span>` : '<span class="lbl">Ultima posizione</span><span></span>';
     }
-    $('#sNum').textContent = s.unit === 'resp' ? Math.min(s.n, Math.ceil(left / breathSec())) : s.unit === 'rep' ? Math.min(s.n, Math.ceil(left / repSec())) : Math.ceil(left);
+    $('#sNum').textContent = s.unit === 'resp' ? Math.min(s.n, Math.ceil(left / breathSec())) : s.unit === 'rep' ? Math.min(s.n, Math.ceil(left / (s.rs || repSec()))) : Math.ceil(left);
     const a = $('#sArc'); if (a) a.setAttribute('stroke-dashoffset', String(905 * (left / s.sec)));
   }
   function goStep(d) {
@@ -842,6 +877,7 @@
     return `<div class="sess"><div class="sess-done"><div class="row" style="justify-content:center;gap:10px"><span class="shp cerchio"></span><span class="shp quadrato"></span><span class="shp triangolo"></span></div>
       <h2 style="margin-top:20px">${run.partial ? 'Routine interrotta' : 'Routine finita'}</h2><div class="big">${mmss(run.dur)}</div><div class="small" style="color:var(--muted-d)">durata · ${mmss(run.hold)} in allungamento</div></div>
       <div style="margin-top:26px">${gs.map(([g, v]) => `<div class="between" style="padding:9px 0;border-bottom:1px solid var(--ink3)"><span>${esc(GNAME[g] || g)}</span><span style="font-variant-numeric:tabular-nums">${mmss(v)}</span></div>`).join('')}</div>
+      ${!run.partial && laddersIn([run.r]).length ? `<div class="ocard lads done"><div class="oh"><b>Com’è andata la prova?</b><span>facoltativo</span></div>${laddersIn([run.r]).map(L => ladCard(L, true)).join('')}</div>` : ''}
       <button class="btn block" style="margin-top:auto;background:var(--paper);color:var(--ink);border-color:var(--paper)" data-act="closeRun">Chiudi</button></div>`;
   }
 
@@ -1130,6 +1166,19 @@
   // ---------------------------------------------------------------- azioni
   const A = {
     tab(el) { ui.tab = el.dataset.tab; ui.routine = null; ui.editing = null; ui.theory = null; renderNav(); render(); window.scrollTo(0, 0); },
+    ladTest(el) {
+      const id = el.dataset.id, st = ladState(id), ok = el.dataset.ok === '1', d = todayISO();
+      st.tests = st.tests.filter(t => t.date !== d); st.tests.push({ date: d, ok, level: ladLevel(id) });
+      (ui.ladOpen = ui.ladOpen || {})[id] = true; save(true); render();
+      toast(!ok ? 'Segnato: resta su questo livello' : ladPasses(id) >= 2 && ladder(id).levels[ladLevel(id) + 1] ? 'Due su due: puoi salire' : 'Prova superata');
+    },
+    async ladMove(el) {
+      const id = el.dataset.id, L = ladder(id), n = ladLevel(id), to = n + (+el.dataset.d); if (!L.levels[to]) return;
+      const early = to > n && ladPasses(id) < 2;
+      if (!(await confirmBox((early ? 'La prova non è ancora superata due volte di fila. ' : '') + (to > n ? 'Passare' : 'Tornare') + ' al livello ' + to + ', “' + L.levels[to].name + '”? Gli esercizi cambiano in tutte le schede.', to > n ? 'Passa' : 'Torna'))) return;
+      const st = ladState(id); st.log.push({ date: todayISO(), from: n, to }); st.level = to; st.since = todayISO(); st.tests = [];
+      (ui.ladOpen = ui.ladOpen || {})[id] = true; save(true); render(); toast(L.name + ': livello ' + to);
+    },
     toggleSNote(el) { el.classList.toggle('open'); },
     schPane(el) { ui.schPane = el.dataset.p; ui.routine = null; ui.editing = null; render(); window.scrollTo(0, 0); },
     setProg(el) { if (S.activeProgram === el.dataset.id) return; S.activeProgram = el.dataset.id; ui.skip = null; save(); render(); },

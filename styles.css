@@ -572,3 +572,23 @@ body.in-session { background: var(--sess2); }
   .sess .ctrls { margin-top: 12px; } .sess .next { padding-top: 10px; }
   .sess { padding-bottom: calc(12px + var(--safe-b)); }
 }
+
+/* Scale di progressione (0.9.0) */
+.lads .lad { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 4px; }
+.lads .lad > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; min-height: 44px; }
+.lads .lad > summary::-webkit-details-marker { display: none; }
+.lads .lad > summary > div { flex: 1; min-width: 0; }
+.lads .lad > summary b { font-size: 16px; }
+.lads .bs { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.ldots { display: flex; gap: 5px; flex: none; }
+.ldots i { width: 10px; height: 10px; border-radius: 50%; border: 1.6px solid var(--c1); box-sizing: border-box; }
+.ldots i.done { background: var(--c1); }
+.ldots i.cur { background: var(--c2); border-color: var(--c2); }
+.ltest p { margin: 4px 0 0; font-size: 15px; }
+.ltest p.small { font-size: 13px; margin-bottom: 10px; }
+.lnext { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0; }
+.lnext span:last-child { text-align: right; }
+.lads .lad[open] { padding-bottom: 8px; }
+.lads .btn.small { min-height: 44px; }
+.lads.done { color: var(--ink); text-align: left; margin: 22px 0; }
+.jolly.lvl { background: var(--t1); color: var(--c1); }
