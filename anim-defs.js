@@ -588,5 +588,52 @@
     D.anca_rot_seduto = { view: 'front', ghost: 0, still: 1, keys: [[rs(0), .8, .3], [rs(84), 1.2, .6], [rs(0), 1, .1], [rs(-50), 1.2, .6]], muscles: [M.hipL()], props: (J, b, fr) => { b.chairFront('ch', 0, -124, 150); fr.band('b', J.ankleL, J.ankleR); } };
   }
 
+  // ================================================================= VERTICALE (0.8.0)
+  // A testa in giù il busto ha angolo 180: la pancia guarda a sinistra, le dita delle mani puntano a destra.
+  {
+    const hN = at(0, -14), hF = at(-8, -14), fl = { ha: 90 };
+    const arms = { armN: Object.assign({ ik: hN, bend: 1 }, fl), armF: Object.assign({ ik: hF, bend: 1 }, fl) };
+    const hs = (o) => Object.assign({ root: at(-2, -317), torso: 180, headA: 180, shrug: 0, legN: { th: 0, sh: 0, ft: -14 }, legF: { th: 0, sh: 0, ft: -14 } }, arms, o || {});
+    // polsi: a quattro zampe, si stacca la base del palmo
+    const qp = (dy, ha, t) => ({ root: at(-70, -150), torso: t, head: -6, legN: { th: at(-70, -14), sh: -92, ft: -96 }, armN: { ik: at(80, -14 - dy), ha }, armF: { ik: at(72, -14 - dy), ha } });
+    D.vert_polsi = { view: 'side', mat: [-240, 150], ghost: 0, still: 1, keys: [[qp(0, 90, 85), 1.2, .4], [qp(15, 152, 79), 1.2, 1]], muscles: [{ seg: 'faN', t: [.05, .95], k: [-1.03, 1.03] }] };
+    // pancia al muro
+    const wx = -74, wall = (J, b) => b.wall('w', wx - 26, -640);
+    const low = { root: at(70, -299), torso: 153, headA: 160, shrug: 0, legN: { th: -26, sh: -26, ft: -74 }, legF: { th: -26, sh: -26, ft: -74 }, armN: { ik: at(146, -14), bend: 1, ha: 90 }, armF: { ik: at(138, -14), bend: 1, ha: 90 } };
+    const top = { root: at(-4, -317), torso: 179, headA: 179, shrug: 0, legN: { th: -7, sh: -7, ft: -66 }, legF: { th: -7, sh: -7, ft: -66 }, armN: { ik: at(2, -14), bend: 1, ha: 90 }, armF: { ik: at(-6, -14), bend: 1, ha: 90 } };
+    D.vert_muro = { view: 'side', ghost: 0, still: 1, keys: [[low, 1.8, .4], [top, 2.2, 3.4]], muscles: [M.delt(), M.tri(.7), M.abs(.8)], props: wall };
+    // spinte delle spalle: braccia tese, si muovono solo le scapole
+    const sh = k => Object.assign({}, top, { shrug: k, root: at(-4, -316 - k) });
+    D.vert_spinte = { view: 'side', ghost: 0, still: 1, keys: [[sh(-6), 1.2, .3], [sh(24), 1.2, .8]], muscles: [{ seg: 'torso', t: [.72, 1], k: [-1.03, -.2] }, M.delt(.7)], props: wall };
+    // stacchi: un piede alla volta lascia il muro e trova la linea
+    const line = { th: 1, sh: 1, ft: -12 }, onW = top.legN;
+    D.vert_stacchi = { view: 'side', ghost: 0, still: 2, keys: [[top, 1.2, .5], [Object.assign({}, top, { legN: line }), 1.1, .3], [Object.assign({}, top, { legN: line, legF: line }), 1, 2.2], [Object.assign({}, top, { legF: line }), .9, .1]], muscles: [M.abs(), M.delt(.7), { seg: 'faN', t: [.05, .9], k: [1.03, .1] }], props: wall };
+    // slancio: mani a terra, una gamba slancia e l'altra spinge
+    const kick = () => ({ root: at(-80, -284), torso: 141, headA: 150, shrug: 0, legF: { ik: at(-165, -34), bend: -1, ft: 140 }, legN: { th: 262, sh: 262, ft: 196 }, armN: { ik: at(18, -14), bend: 1, ha: 90 }, armF: { ik: at(10, -14), bend: 1, ha: 90 } });
+    const mid = { root: at(-22, -312), torso: 170, headA: 172, shrug: 0, legF: { th: 262, sh: 236, ft: 190 }, legN: { th: 340, sh: 340, ft: 300 }, armN: { ik: at(18, -14), bend: 1, ha: 90 }, armF: { ik: at(10, -14), bend: 1, ha: 90 } };
+    const fin = (a, b, x) => ({ root: at(x || 14, -317), torso: 180, headA: 180, shrug: 0, legF: { th: a, sh: a, ft: a - 14 }, legN: { th: b, sh: b, ft: b - 14 }, armN: { ik: at(18, -14), bend: 1, ha: 90 }, armF: { ik: at(10, -14), bend: 1, ha: 90 } });
+    D.vert_slanci_muro = { view: 'side', ghost: 0, still: 2, keys: [[kick(), 1.2, .6], [mid, .7, 0], [fin(367, 368), .7, 1.8], [mid, .8, 0]], muscles: [M.delt(), M.abs(.8), { seg: 'thighN', t: [.1, .9], k: [-1.03, -.12], op: .5 }], props: (J, b) => b.wall('w', 62, -640) };
+    // slanci liberi: gambe aperte per frenare, poi unite
+    D.vert_libera = { view: 'side', ghost: 0, still: 3, keys: [[kick(), 1.2, .6], [mid, .7, 0], [fin(330, 392), .7, .8], [fin(359, 361), 1.1, 2.4], [fin(330, 392), .7, .1], [mid, .8, 0]], muscles: [M.delt(), M.abs(), { seg: 'faN', t: [.05, .9], k: [1.03, .1] }] };
+  }
+  {
+    // uscita laterale, di fronte: una mano fa un passo, il corpo gira e i piedi scendono uno alla volta
+    const V = (o) => Object.assign({ head: 0 }, o);
+    const L = (th) => ({ th, sh: th, ft: th - 8, fk: .6 });
+    const k0 = V({ root: at(0, -318), torso: 180, pa: 180, legL: L(6), legR: L(-6), armL: { ik: at(52, -14), bend: 1 }, armR: { ik: at(-52, -14), bend: -1 } });
+    const k1 = V({ root: at(34, -314), torso: 191, pa: 191, legL: L(44), legR: L(6), armL: { ik: at(118, -14), bend: 1 }, armR: { ik: at(-52, -14), bend: -1 } });
+    const k2 = V({ root: at(190, -280), torso: 236, pa: 236, legL: L(132), legR: L(62), armL: { ik: at(118, -14), bend: 1 }, armR: { ik: at(6, -70), bend: -1 } });
+    const k3 = V({ root: at(312, -272), torso: 322, pa: 322, legL: L(194), legR: L(118), armL: { ik: at(112, -262), bend: 1 }, armR: { ik: at(376, -352), bend: -1 } });
+    const k4 = V({ root: at(322, -268), torso: 360, pa: 360, legL: L(195), legR: L(165), armL: { ik: at(252, -262), bend: 1 }, armR: { ik: at(392, -262), bend: -1 } });
+    D.vert_uscita = { view: 'front', ghost: 0, still: 2, keys: [[k0, .01, 1.2], [k1, .8, .2], [k2, .8, .1], [k3, .8, 0], [k4, .8, 1.4]], muscles: [{ seg: 'uaL', t: [0, .7], k: [1.03, -.2] }, { seg: 'uaR', t: [0, .7], k: [1.03, -.2] }] };
+  }
+  {
+    // pike push-up: triangolo mani, testa, mani; la testa scende davanti alle mani
+    const mk = (rx, ry, t, ax, ay, hx) => ({ root: at(rx, ry), torso: t, headA: t + 6, legN: { ik: at(ax, ay), bend: -1, ft: 150 }, legF: { ik: at(ax - 8, ay), bend: -1, ft: 150 }, armN: { ik: at(hx, -14), bend: 1, ha: 90 }, armF: { ik: at(hx - 8, -14), bend: 1, ha: 90 } });
+    const mus = [M.delt(), M.tri()];
+    D.vert_pike = { view: 'side', ghost: 0, still: 1, keys: [[mk(-40, -270, 138, -150, -28, 102), 1.2, .4], [mk(30, -223, 146, -150, -28, 102), 2, .3]], muscles: mus };
+    D.vert_pike_sedia = { view: 'side', ghost: 0, still: 1, keys: [[mk(20, -308, 164.5, -205, -166, 74), 1.2, .4], [mk(46, -242, 162, -205, -166, 74), 2, .3]], muscles: mus, props: (J, b) => b.chairSide('ch', -287, 1, -138, -280), bounds: [[-272, -280]] };
+  }
+
   window.StretchAnimDefs = D;
 })();

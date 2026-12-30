@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.7.0';
+  const VERSION = '0.8.0';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -166,7 +166,8 @@
           else if (mode === 'reps') reps(x, itemReps(it), 'Mobilità');
           else B(x, { kind: 'hold', unit: 's', sec: it.sec || 30, ph: 'Tenuta', cue: (e.cues && e.cues[0]) || '' });
         });
-        if (s < (it.sets || 1) && st.setRest > 0) B({ set: s, side: 0 }, { kind: 'rest', unit: 's', sec: st.setRest, ph: 'Pausa', cue: 'Respira, poi la prossima serie' });
+        const rest = it.rest != null ? +it.rest : e.def && e.def.rest != null ? +e.def.rest : st.setRest;   // pausa propria dell’esercizio, se c’è
+        if (s < (it.sets || 1) && rest > 0) B({ set: s, side: 0 }, { kind: 'rest', unit: 's', sec: rest, ph: 'Pausa', cue: 'Respira, poi la prossima serie' });
       }
     });
     return steps;

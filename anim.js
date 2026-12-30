@@ -195,7 +195,9 @@
     J.nb = add(J.sh, mul(hd, LEN.neck)); J.headTop = add(J.nb, mul(hd, LEN.head * (P.hk || 1)));
     J.hd = hd;
     const OFF = [-7, -4];
-    J.hipN = root; J.hipF = add(root, OFF); J.shN = J.sh; J.shF = add(J.sh, OFF);
+    // shrug: attacco delle braccia più avanti lungo il busto, per le spinte delle spalle in verticale
+    const att = P.shrug ? add(J.sh, mul(td, P.shrug)) : J.sh;
+    J.hipN = root; J.hipF = add(root, OFF); J.shN = att; J.shF = add(att, OFF);
     const leg = (s, L) => {
       const hip = J['hip' + s];
       let knee, ankle;

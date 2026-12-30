@@ -45,6 +45,7 @@
     e.def.reps = reps;
     return e;
   }
+  const rst = (sec, e) => { e.def.rest = sec; return e; };   // pausa tra le serie propria dell’esercizio
   const ph = (t, n, label) => ({ t, n, label });
   function comp(id, name, group, kind, sets, sides, how, cues, phases, opts) {
     const e = kind === 'mob' ? mob(id, name, group, 10, sets, sides, how, cues, opts) : br(id, name, group, 10, sets, sides, how, cues, opts);
@@ -323,11 +324,40 @@
       ['Mani a terra davanti alle cosce: più sono avanti, più è difficile.', 'Ginocchia tese, solleva i talloni di pochi centimetri.', 'Tieni il busto fermo, un secondo in alto.'], { groups2: ['addome', 'quadricipiti'] }),
     comp('anca_rot_seduto', 'Rotazioni dell’anca da seduto', 'glutei', 'mob', 1, 2, 'seduto su una sedia, elastico alle caviglie, la coscia resta ferma',
       ['Coscia ferma sulla sedia: si muove solo la gamba dal ginocchio in giù.', 'Piede verso l’esterno = rotazione interna dell’anca. Piede verso l’interno = rotazione esterna.', 'Un secondo di pausa in fondo, ritorno lento.'],
-      [ph('reps', 8, 'Piede verso l’esterno'), ph('reps', 8, 'Piede verso l’interno')], { groups2: ['anca'] })
+      [ph('reps', 8, 'Piede verso l’esterno'), ph('reps', 8, 'Piede verso l’interno')], { groups2: ['anca'] }),
+
+    // ---------------------------------------------------------------- verticale (0.8.0)
+    rst(20, mob('vert_polsi', 'Sollevamento del palmo', 'braccia', 10, 2, 1, 'a quattro zampe, stacca la base del palmo',
+      ['Mani sotto le spalle, dita aperte.', 'Spingi con le dita e stacca solo la base del palmo.', 'Torna giù lentamente, braccia tese.'])),
+    rst(30, mob('vert_uscita', 'Uscita laterale dalla verticale', 'spalle', 5, 1, 2, 'dalla verticale, gira e scendi un piede alla volta',
+      ['Libera lo spazio di fianco a te.', 'Fai un passo con una mano e lascia girare il bacino.', 'Scendi un piede alla volta, come in una ruota.'], { groups2: ['addome'] })),
+    rst(60, ex('vert_muro', 'Verticale pancia al muro', 'spalle', 'hold', 30, 2, 1, 'pancia al muro, mani vicine alla parete',
+      ['Spingi il pavimento lontano da te.', 'Costole chiuse e glutei contratti, corpo in linea.', 'Solo la punta dei piedi tocca il muro.'], { groups2: ['braccia', 'addome'] })),
+    rst(45, mob('vert_spinte', 'Spinte delle spalle in verticale', 'spalle', 6, 2, 1, 'pancia al muro, braccia tese, si muovono solo le spalle',
+      ['Gomiti sempre tesi.', 'Lascia scendere il corpo tra le spalle, poi spingi in alto.', 'Un secondo di pausa in alto.'], { groups2: ['addome'] })),
+    rst(30, mob('vert_stacchi', 'Stacchi dal muro', 'spalle', 3, 6, 1, 'pancia al muro, stacca un piede e poi l’altro',
+      ['Stacca un piede, poi l’altro, senza spingerti via.', 'Cadi verso le dita? Premi con i polpastrelli.', 'Cadi verso i palmi? Premi con la base della mano.'], { groups2: ['braccia', 'addome'] })),
+    rst(45, mob('vert_slanci_muro', 'Slanci in verticale al muro', 'spalle', 3, 2, 1, 'mani a un palmo dal muro, slancia una gamba',
+      ['Mani a terra prima dello slancio, braccia tese.', 'Una gamba slancia, l’altra spinge poco.', 'I talloni toccano il muro senza sbattere.'], { groups2: ['addome', 'femorali'] })),
+    rst(60, mob('vert_libera', 'Slanci in verticale libera', 'spalle', 3, 3, 1, 'slancio senza muro, gambe aperte e poi unite',
+      ['Solo se sai già uscire di lato.', 'Fermati a gambe aperte, poi uniscile.', 'Correggi con le dita, non con i gomiti.'], { groups2: ['braccia', 'addome'] })),
+    rst(75, mob('vert_pike', 'Pike push-up', 'spalle', 5, 2, 1, 'bacino in alto, la testa scende davanti alle mani',
+      ['Bacino alto, peso sulle mani.', 'La testa scende davanti alle mani, come la punta di un triangolo.', 'Fermati con 3 ripetizioni di margine.'], { groups2: ['braccia'] })),
+    rst(90, mob('vert_pike_sedia', 'Pike push-up con i piedi sulla sedia', 'spalle', 5, 2, 1, 'piedi su una sedia ferma contro il muro, bacino alto',
+      ['Sedia contro il muro: non deve scivolare.', 'Busto quasi verticale, bacino sopra le spalle.', 'Fermati con 3 ripetizioni di margine.'], { groups2: ['braccia'] }))
   ];
 
   // Descrizioni degli esercizi del programma (testi originali, scritti per l’app)
   const DESCR = {
+      "vert_polsi": "A quattro zampe, con le mani sotto le spalle e le dita aperte. Tieni le braccia tese e premi con le dita finché la base del palmo si solleva da terra; resta un istante e torna giù con controllo. È lo stesso gesto che userai per frenare quando in verticale cadi in avanti. Se i polsi fanno male, riduci il peso portando il bacino più indietro.",
+      "vert_uscita": "È la prima cosa da imparare, perché ti permette di scendere senza cadere sulla schiena. Parti dalla verticale al muro con spazio libero di fianco. Sposta una mano di lato, lascia girare il bacino e fai scendere un piede e poi l’altro, come alla fine di una ruota. Provala da tutti e due i lati, prima lentamente. Quando ti viene senza pensarci puoi lavorare lontano dal muro.",
+      "vert_muro": "Parti con le mani a terra e i piedi contro la parete, poi cammina con le mani verso il muro finché il corpo è quasi verticale. La pancia guarda la parete. Spingi il pavimento, chiudi le costole e stringi i glutei, lasciando al muro solo la punta dei piedi. Respira corto. Per scendere allontana le mani oppure usa l’uscita laterale. Fermati prima che le braccia cedano.",
+      "vert_spinte": "Nella verticale con la pancia al muro tieni i gomiti tesi per tutto il tempo. Lascia che il corpo scenda di pochi centimetri tra le spalle, poi spingi il pavimento e porta le spalle verso le orecchie. Il movimento è piccolo e parte dalle scapole. Fai una pausa in alto: è la posizione da tenere in verticale.",
+      "vert_stacchi": "Dalla verticale con la pancia al muro stacca un piede e portalo sopra il bacino, poi prova con l’altro. L’obiettivo è restare in equilibrio qualche istante, controllando con le dita e la base del palmo, senza spingerti via dal muro. Se perdi la linea, riappoggia un piede. All’inizio conta anche mezzo secondo.",
+      "vert_slanci_muro": "Metti le mani a terra a circa un palmo dal muro, spalle sopra i polsi e sguardo tra le mani. Una gamba tesa slancia verso l’alto mentre l’altra dà una piccola spinta. Cerca di arrivare in verticale con la forza appena sufficiente: i talloni devono sfiorare il muro. Alterna la gamba che slancia.",
+      "vert_libera": "Lontano dal muro, con spazio libero attorno e l’uscita laterale già sicura. Slancia come al muro, ma fermati con le gambe aperte: è più facile trovare l’equilibrio. Quando sei stabile, unisci le gambe piano. Se cadi verso le dita premi con i polpastrelli, se cadi verso i palmi premi con la base della mano. Se vai oltre, esci di lato.",
+      "vert_pike": "Mani a terra poco più larghe delle spalle, piedi vicini e bacino in alto, come una V rovesciata. Piega i gomiti e porta la testa davanti alle mani, finché sfiora il pavimento, poi spingi e torna su. I gomiti vanno indietro, non in fuori. Il lavoro è per spalle e tricipiti: chiudi la serie con ancora tre ripetizioni possibili.",
+      "vert_pike_sedia": "Come il pike push-up, ma con i piedi su una sedia stabile appoggiata al muro. Cammina con le mani verso la sedia finché il bacino è sopra le spalle e il busto quasi verticale. Scendi con la testa davanti alle mani e risali. È vicino alla spinta in verticale, quindi passaci solo quando la versione a terra è comoda.",
       "anca_rot_seduto": "Siediti su una sedia stabile con le cosce appoggiate e un elastico chiuso attorno alle caviglie. Tieni fermo un piede. Con l’altra gamba porta il piede verso l’esterno senza spostare la coscia, resta un secondo e torna: qui lavora la rotazione interna dell’anca. Nella seconda parte porta il piede verso l’interno, passando davanti all’altro, con l’elastico fissato di lato a una gamba del tavolo; se non puoi fissarlo, fallo senza elastico. Il bacino resta appoggiato su entrambi i lati.",
       "tec_hinge": "In piedi, tieni un manico di scopa lungo la schiena: una mano dietro la nuca e l’altra dietro la zona lombare. Il bastone tocca la nuca, il dorso e il sacro. Piega appena le ginocchia e porta il bacino indietro, lasciando che il busto si inclini. I tre contatti restano per tutto il movimento: se uno si stacca hai superato il tuo limite, quindi torna un po’ su. È lo stesso gesto dello stacco rumeno.",
       "tec_rockback": "Mettiti a quattro zampe con le ginocchia larghe come nel tuo squat. Tieni la schiena neutra e porta lentamente il bacino verso i talloni. A un certo punto il bacino comincia a ruotare sotto di te: fermati un attimo prima, resta un secondo e torna. Serve a sentire quel punto senza peso. Prova anche con le ginocchia un po’ più larghe o più strette e nota dove arrivi più lontano.",
