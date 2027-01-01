@@ -449,6 +449,8 @@
       band(k, a, b) { const e = get(k, 'path', { fill: 'none', stroke: '#7E8F6A', 'stroke-width': 5, 'stroke-linecap': 'round' }); e.setAttribute('d', `M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])}`); },
       kb(k, p, r) { r = r || 19; const h = get(k + 'h', 'path', { fill: 'none', stroke: C.prop, 'stroke-width': 5.5, 'stroke-linecap': 'round' }); h.setAttribute('d', `M${f(p[0] - r * .6)},${f(p[1] - r * .3)} Q${f(p[0])},${f(p[1] - r * 1.9)} ${f(p[0] + r * .6)},${f(p[1] - r * .3)}`); const c = get(k, 'circle', { fill: C.prop, stroke: C.propEdge, 'stroke-width': 1.4 }); c.setAttribute('cx', f(p[0])); c.setAttribute('cy', f(p[1] + r * .3)); c.setAttribute('r', f(r)); },
       plate(k, p) { const c = get(k, 'ellipse', { fill: C.prop, stroke: C.propEdge, 'stroke-width': 1.4 }); c.setAttribute('cx', f(p[0])); c.setAttribute('cy', f(p[1])); c.setAttribute('rx', 17); c.setAttribute('ry', 9); },
+      // cinghia da yoga: a → b, con una curva leggera se sag > 0
+      strap(k, a, b, sag) { const e = get(k, 'path', { fill: 'none', stroke: '#8B7AC7', 'stroke-width': 6, 'stroke-linecap': 'round' }); e.setAttribute('d', `M${f(a[0])},${f(a[1])} Q${f((a[0] + b[0]) / 2)},${f((a[1] + b[1]) / 2 + (sag || 0))} ${f(b[0])},${f(b[1])}`); },
       stick(k, a, b) { const e = get(k, 'path', { fill: 'none', stroke: C.wood, 'stroke-width': 7, 'stroke-linecap': 'round' }); e.setAttribute('d', `M${f(a[0])},${f(a[1])} L${f(b[0])},${f(b[1])}`); },
       panel(k, x, y, w, h) { const e = get(k, 'rect', { fill: '#E8E3D8', stroke: '#D6CFC0', 'stroke-width': 1.5 }); e.setAttribute('x', f(x)); e.setAttribute('y', f(y)); e.setAttribute('width', f(w)); e.setAttribute('height', f(h)); },
       // mobili di casa (0.4.2): stipite della porta, sedia vista di lato o di fronte, tavolo

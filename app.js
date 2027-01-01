@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const D = window.Data;
-  const VERSION = '0.9.0';
+  const VERSION = '0.9.1';
   const NAT = window.Native && window.Native.isNative ? window.Native : null;
   const GROUPS = D.GROUPS;
   const GNAME = Object.fromEntries(GROUPS.map(g => [g.id, g.name]));
@@ -629,6 +629,18 @@
     else t = mode === 'breath' ? itemReps(it) + ' respiri' : mode === 'reps' ? itemReps(it) + ' ripetizioni' : (it.sec || 30) + '″';
     return t + ' · ' + (it.sets || 1) + ' serie' + (it.sides === 2 ? ' · per lato' : '');
   }
+  /** Attrezzi da preparare per le voci di una scheda, dagli esercizi del livello attuale e dalle note (“zaino”, “cinghia”). */
+  function gearLine(items) {
+    const need = {}, N = D.GEAR_NAMES;
+    items.forEach(it => {
+      const g = Object.assign({}, D.GEAR[it.exId]), n = it.note || '';
+      if (/zain/i.test(n) && !/senza zain/i.test(n)) g.zaino = 1;
+      if (/cingh/i.test(n) && !g.cinghia) g.cinghia = 1;
+      for (const k in g) need[k] = Math.max(need[k] || 0, g[k]);
+    });
+    const t = Object.keys(N).filter(k => need[k]).map(k => need[k] > 1 && N[k][1] ? need[k] + ' ' + N[k][1] : k === 'blocchi' ? '1 blocco' : N[k][0]);
+    return t.length ? `<div class="gear"><span class="lab">Ti serve</span><p>${esc(t.join(' · '))}</p></div>` : '';
+  }
   function viewRoutine(r) {
     if (!r) { ui.routine = null; return viewHome(); }
     r = withJolly(r);
@@ -656,6 +668,7 @@
       <h1 style="font-size:32px;margin-top:6px">${r.tag ? `<span class="rtag big ${rk(r)}">${esc(r.tag)}</span>` : ''}${esc(r.name)}</h1>
       <p class="muted" style="margin:6px 0 0">${active.items.length} esercizi · circa ${Math.round(sec / 60)} minuti${skip.size ? ` · ${skip.size} saltati oggi` : ''}</p>
       <div class="gchips">${groups.map(([g, v]) => `<span>${esc(GNAME[g])} <b>${Math.max(1, Math.round(v / 60))}′</b></span>`).join('')}</div>
+      ${gearLine(active.items)}
       ${warm.length ? `<div class="lab sect">Riscaldamento</div>${warm.map(([it, i]) => card(it, i)).join('')}<div class="lab sect">${main.some(([it]) => /^(tronco|tec)_/.test(it.exId)) ? main.some(([it]) => /^tec_/.test(it.exId)) ? 'Tecnica, forza e allungamenti' : 'Tronco e allungamenti' : 'Allungamenti'}</div>` : ''}
       ${main.map(([it, i]) => card(it, i)).join('') || '<div class="empty">Nessuna posizione: aggiungine da “Modifica”.</div>'}
       <div class="grid2" style="margin-top:22px"><button class="btn" data-act="editRoutine" data-id="${r.id}">Modifica routine</button><button class="btn ghost" data-act="dupRoutine" data-id="${r.id}">Duplica</button></div>

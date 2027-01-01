@@ -119,10 +119,11 @@
   {
     const P = (x, y, torso, hand) => ({ root: at(x, y), torso, legN: { th: at(-20, -14), sh: -6, ft: -20 }, legF: { ik: at(150, -9), ft: 90 },
       armN: { ik: hand }, armF: { ik: hand } });
+    const PS = (x, y, t, h, back) => Object.assign(P(x, y, t, h), { armN: { ik: back, bend: -1 } });   // mano dietro: tiene la cinghia agganciata al piede
     D.anca_couch = { view: 'side', mat: [-38, 200], ghost: 1,
-      keys: [[P(6, -142, 30, ['mix', 'hipF', 'kneeF', .95, 0, -14]), 1.4, .6], [P(30, -138, -3, ['mix', 'hipF', 'kneeF', .6, 0, -20]), 2.8, 3]],
-      muscles: [M.quad(), M.flexT(), M.flexB()], props: (J, b) => b.wall('w', -64, -560) };
-    D.anca_band = Object.assign({}, D.anca_couch, { props: (J, b, fr) => { b.wall('w', -64, -560); b.barsSide('post', 330, -300); fr.band('band', add(J.pelvis, [4, 10]), [330, -150]); } });
+      keys: [[PS(6, -142, 30, ['mix', 'hipF', 'kneeF', .95, 0, -14], ['pelvis', -6, -44]), 1.4, .6], [PS(30, -138, -3, ['mix', 'hipF', 'kneeF', .6, 0, -20], ['pelvis', -40, -46]), 2.8, 3]],
+      muscles: [M.quad(), M.flexT(), M.flexB()], props: (J, b, fr) => { b.wall('w', -64, -560); fr.strap('cin', A.lerpP(J.ankleN, J.toeN, .5), J.wristN); } };
+    D.anca_band = Object.assign({}, D.anca_couch, { keys: [[P(6, -142, 30, ['mix', 'hipF', 'kneeF', .95, 0, -14]), 1.4, .6], [P(30, -138, -3, ['mix', 'hipF', 'kneeF', .6, 0, -20]), 2.8, 3]], props: (J, b, fr) => { b.wall('w', -64, -560); b.barsSide('post', 330, -300); fr.band('band', add(J.pelvis, [4, 10]), [330, -150]); } });
   }
   {
     const P = (x, y, torso, knee, sh, ft, hand) => ({ root: at(x, y), torso, head: -torso * .5, legN: { th: knee, sh, ft }, legF: { th: at(150, -137), sh: at(150, -9), ft: 90 }, armN: { ik: hand }, armF: { ik: hand } });
@@ -267,7 +268,7 @@
       armN: { ik: ['mix', 'kneeN', 'ankleN', k, 0, -16] }, armF: { ik: ['mix', 'kneeN', 'ankleN', k, -6, -16] } });
     D.fem_chiusura_muro = { view: 'side', mat: [-170, 240], ghost: 0,
       keys: [[P(0, 22, 0, 0), 1.4, .6], [P(0, 82, 6, .55), 2.8, 3]],
-      muscles: [M.ham(), M.calf(null, .6)], props: (J, b) => b.wall('w', 244, -560) };
+      muscles: [M.ham(), M.calf(null, .6)], props: (J, b, fr) => { b.wall('w', 244, -560); fr.strap('cin', J.wristN, A.lerpP(J.ankleN, J.toeN, .7)); } };
   }
   {
     const P = (x, y, torso, head) => ({ root: at(x, y), torso, head, legN: { ik: at(160, -12), bend: -1, ft: 16 }, legF: { th: at(-92, -14), sh: -92, ft: -96 },
@@ -406,9 +407,9 @@
       [{ root: at(-6, -70), torso: 76, head: 10, legN: { th: at(118, -16), sh: 268, shK: .5, ft: 268 }, legF: { ik: at(-262, -10), ft: -96 }, armN: { ik: at(230, -10), bend: 1 }, armF: { ik: at(222, -10), bend: 1 } }, 2.6, 3]],
     muscles: [M.glute(), { seg: 'thighN', t: [-.04, .35], k: [-1.03, -.2] }], props: (J, b) => b.block('bl', -30, -46, 64, 46) };
   D.spalle_sedia = { view: 'side', mat: [-320, 220], ghost: 1,
-    keys: [[{ root: at(40, -34), torso: -58, headA: -74, legN: { ik: at(170, -9), ft: 90 }, armN: { ua: 10, fa: 14 }, armF: { ua: 6, fa: 10 } }, 1.4, .6],
-      [{ root: at(40, -34), torso: -58, headA: -72, legN: { ik: at(170, -9), ft: 90 }, armN: { ua: -92, fa: -98 }, armF: { ua: -90, fa: -96 } }, 2.8, 3]],
-    muscles: [M.lat(), M.tri()], props: (J, b, fr) => { b.chairFront('ch', -150, -128); fr.stick('st', add(J.wristN, [0, -40]), add(J.wristN, [0, 40])); } };
+    keys: [[{ root: at(40, -34), torso: -58, headA: -74, legN: { ik: at(170, -9), ft: 90 }, armN: { ua: 16, fa: 24 }, armF: { ua: -2, fa: -2 } }, 1.4, .6],
+      [{ root: at(40, -34), torso: -58, headA: -72, legN: { ik: at(170, -9), ft: 90 }, armN: { ua: -94, fa: -104 }, armF: { ua: -78, fa: -80 } }, 2.8, 3]],
+    muscles: [M.lat(), M.tri()], props: (J, b, fr) => { b.chairFront('ch', -150, -128); fr.strap('cin', J.handN, J.handF); } };
   D.dorsali_stipite = { view: 'front', ghost: 1,
     keys: [[{ root: at(0, -268), torso: 0, legL: { ik: at(-30, -9), ft: 200 }, legR: { ik: at(30, -9), ft: 160 }, armL: { ik: at(-142, -330) }, armR: { ik: at(-142, -500), bend: 1 } }, 1.4, .6],
       [{ root: at(52, -262), torso: -30, pa: -8, head: -6, legL: { ik: at(-30, -9), ft: 200 }, legR: { ik: at(30, -9), ft: 160 }, armL: { ik: at(-142, -330) }, armR: { ik: at(-142, -470), bend: 1 } }, 2.6, 3]],

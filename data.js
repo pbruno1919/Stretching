@@ -431,7 +431,7 @@
       "add_ginocchia_pnf": "Stessa posizione di “Squat: due ginocchia fuori”. Respira lasciando che i gomiti aprano le ginocchia. Nella contrazione stringi le ginocchia verso l’interno contro i gomiti, che non cedono: non si muove niente. Poi rilascia espirando e cerca un’apertura un po’ più ampia.",
       "add_squat_rolls": "In squat profondo appoggia le mani sui piedi. Chiudi il petto, arrotonda la schiena e porta il bacino sotto di te; resta qualche istante. Poi inverti: apri il petto, spingi le braccia in fuori contro le gambe e porta il bacino in antiversione, con il busto il più verticale possibile. Movimento lento, senza forzare la zona lombare.",
       "glutei_piccione_blocco": "Da quattro zampe porta un ginocchio in avanti verso la mano dello stesso lato e appoggia la tibia a terra, il più possibile di traverso. La gamba dietro scivola indietro, distesa. Infila un blocco sotto il gluteo della gamba davanti, così il bacino resta dritto e non cade di lato. Allunga il busto in avanti sopra la gamba piegata: l’allungamento si sente sul gluteo e sul lato esterno dell’anca.",
-      "spalle_sedia": "Metti una sedia contro il muro, girata di lato in modo che lo schienale non sia dietro di te, e siediti a terra davanti alla seduta, dandole le spalle. Appoggia le scapole sul bordo della seduta, tieni il bacino basso e i piedi a terra. Con un manico di scopa tra le mani porta le braccia oltre la testa e lascia scendere i gomiti verso il pavimento. Tieni le costole basse: deve aprirsi la spalla, non inarcarsi la schiena.",
+      "spalle_sedia": "Metti una sedia contro il muro, girata di lato in modo che lo schienale non sia dietro di te, e siediti a terra davanti alla seduta, dandole le spalle. Appoggia le scapole sul bordo della seduta, tieni il bacino basso e i piedi a terra. Con una cinghia tesa tra le mani (o un manico di scopa) porta le braccia oltre la testa e lascia scendere i gomiti verso il pavimento. Tieni le costole basse: deve aprirsi la spalla, non inarcarsi la schiena.",
       "dorsali_stipite": "Mettiti di fianco a una porta aperta, con i piedi vicini allo stipite. Passa il braccio lontano sopra la testa e afferra lo stipite in alto; con l’altra mano afferralo all’altezza del petto. Spingi il bacino lontano dalla porta finché il corpo disegna un arco. Senti l’allungamento lungo tutto il fianco, dall’ascella all’anca.",
       "petto_sedie": "Metti due sedie stabili contro il muro, alla larghezza delle spalle o poco più, e appoggia una mano su ciascuna seduta. Parti con le ginocchia a terra; quando sei più sciolto puoi stare sulle punte dei piedi. Lascia scendere lentamente il petto tra le mani, piegando i gomiti, finché senti tirare davanti alle spalle. Respira in basso senza spingere.",
       "spalle_est_sedia": "Metti una sedia contro il muro e dalle le spalle. Appoggia le mani sul bordo della seduta dietro di te, dita in avanti e braccia tese. Scendi piegando le gambe e lascia salire le spalle verso l’alto e indietro. Petto aperto, spalle lontane dalle orecchie: l’allungamento è davanti alle spalle e sul petto.",
@@ -475,7 +475,7 @@
       "petto_anello": "Prendi un anello con una mano, braccio teso all’altezza della spalla, dietro di te. Fai un passo avanti e ruota piano il busto dalla parte opposta. La spalla resta bassa, lontana dall’orecchio. Senti l’allungamento sul pettorale e sulla parte anteriore della spalla.",
       "petto_anelli": "Regola gli anelli bassi e appoggiati a loro con i piedi a terra, come in un piegamento inclinato. Lascia scendere lentamente il petto tra le mani, finché le spalle passano sotto il livello delle mani. Se tira troppo sulle spalle, sposta più peso sui piedi.",
       "spalle_est": "Mettiti di spalle alla spalliera e afferrala dietro di te con le braccia tese, all’altezza del bacino. Scendi piegando le gambe, tenendo le braccia tese e il petto aperto. Spalle lontane dalle orecchie. Senti l’allungamento sulla parte anteriore delle spalle e sul petto.",
-      "fem_chiusura_muro": "Inginocchiati davanti a un muro e distendi una gamba in avanti, con il tallone a terra e la pianta contro il muro. Il ginocchio dietro resta a terra sotto l’anca, con il piede in linea dietro di lui. Tieni le due anche alla stessa altezza e il bacino in antiversione. Piega il busto dalle anche, a petto aperto, con le mani sulla gamba o a terra. Con il busto dritto lavori al centro; spostandolo verso l’esterno della gamba senti di più il lato esterno della coscia. Se la posizione è già troppo intensa, allontanati un po’ dal muro.",
+      "fem_chiusura_muro": "Inginocchiati davanti a un muro e distendi una gamba in avanti, con il tallone a terra e la pianta contro il muro. Il ginocchio dietro resta a terra sotto l’anca, con il piede in linea dietro di lui. Tieni le due anche alla stessa altezza e il bacino in antiversione. Piega il busto dalle anche, a petto aperto, con le mani sulla gamba o a terra. Se hai una cinghia, passala dietro la pianta del piede e usala per tirarti avanti senza arrotondare la schiena. Con il busto dritto lavori al centro; spostandolo verso l’esterno della gamba senti di più il lato esterno della coscia. Se la posizione è già troppo intensa, allontanati un po’ dal muro.",
       "fem_chiusura_sag": "Mettiti in mezza spaccata sagittale con il ginocchio dietro a terra e la gamba davanti un po’ piegata. Usa dei blocchi sotto le mani all’altezza che ti serve. Porta il petto sulla coscia davanti e poi stendi piano il ginocchio, senza perdere il contatto. L’allungamento è dietro la coscia della gamba davanti.",
       "fem_pike_panca": "Seduto sul bordo di una panca con le gambe tese davanti e un peso tra le mani. Lascia che il peso porti il busto verso il basso. Alterna le gambe: una si piega mentre l’altra si stende, con una pausa di due secondi in fondo a ogni ripetizione.",
       "fem_pike_piedi": "In piedi, metti una gamba avanti tesa con il tallone a terra e la punta in alto, mentre l’altra resta dietro piegata. Porta il busto in avanti con la schiena lunga, piegandoti dall’anca, con il petto verso il ginocchio della gamba tesa. L’allungamento è dietro la coscia della gamba davanti.",
@@ -518,6 +518,21 @@
       { name: 'A terra', test: 'Mani a terra oltre le ginocchia e talloni che si sollevano.', roles: { comp: { exId: 'anca_compressioni', sides: 1, note: 'Porta le mani più avanti quando diventa facile.' }, lsit: { exId: 'anca_lsit', onlyNote: 'Distendi una gamba, cambiandola a ogni serie.' } } }
     ] }
   ];
+
+  /* Attrezzi per esercizio: servono per la riga “Ti serve” in cima alla scheda. Il numero è la quantità. */
+  const GEAR_NAMES = { sedia: ['sedia stabile', 'sedie'], blocchi: ['blocco', 'blocchi'], cinghia: ['cinghia', 'cinghie'], loop: ['elastico ad anello'], cuscini: ['cuscini duri o una coperta arrotolata'], zaino: ['zaino con libri o bottiglie'], tappetino: ['tappetino'], muro: ['muro libero'] };
+  const GEAR = {};
+  const gear = (g, ids) => ids.split(' ').forEach(id => { GEAR[id] = Object.assign(GEAR[id] || {}, g); });
+  gear({ sedia: 1 }, 'pan_bacino_sedia pan_sedia pan_piedi_sedia comp_sedia_ginocchio comp_sedia_tesa anca_rot_seduto ponte_sedia spalle_sedia spalle_est_sedia spalle_flex_sedia vert_pike_sedia');
+  gear({ blocchi: 1 }, 'anca_buttock anca_sagittale glutei_piccione_blocco quad_hero add_box_split comp_blocco');
+  gear({ blocchi: 2 }, 'anca_lsit fem_pike_rialzo fem_pike_blocchi fem_chiusura_sag tronco_jefferson pan_bacino_rialzo pan_rialzo pan_piedi_blocchi pan_blocchi comp_rialzo');
+  gear({ blocchi: 3, cinghia: 2 }, 'pan_cinghie');
+  gear({ cinghia: 1 }, 'fem_chiusura_muro spalle_sedia');
+  gear({ loop: 1 }, 'anca_rot_seduto anca_band fem_elastico');
+  gear({ cuscini: 1 }, 'quad_hero_recl pan_bacino_rialzo pan_rialzo comp_rialzo');
+  gear({ zaino: 1 }, 'pan_piedi_zaino add_cosacco_basso anca_affondo_peso');
+  gear({ muro: 1 }, 'fem_chiusura_muro anca_couch anca_band add_spaccata_muro polp_muro vert_muro vert_spinte vert_stacchi vert_slanci_muro');
+  gear({ tappetino: 1 }, 'lombari_gatto lombari_ginocchia tronco_quadrupedia tronco_plank_rot tec_rockback add_rockback_lato add_frog_prono add_frog_rolls anca_pulsazioni anca_buttock anca_couch anca_sagittale polp_falso_affondo quad_reverse_nordic quad_hero quad_hero_recl glutei_9090 glutei_9090_lift glutei_9090_scambi fem_chiusura_muro fem_chiusura_sag dorsali_bimbo add_spaccata_muro glutei_piccione_blocco glutei_piccione');
 
   // Nomi della versione 0.1.0: servono a capire se l’utente aveva già modificato un esercizio a mano.
   const LEGACY_NAMES = {
@@ -710,5 +725,5 @@ Konrad A. et al. (2024) J Sport Health Sci 13:186–194 — progressi in almeno 
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
-  window.Data = { GROUPS, LADDERS, PNF_DEFAULT, EXERCISES, TESTS, THEORY, LEGACY_NAMES, defaultSettings, exercisesMap, emptyState, uid };
+  window.Data = { GROUPS, LADDERS, GEAR, GEAR_NAMES, PNF_DEFAULT, EXERCISES, TESTS, THEORY, LEGACY_NAMES, defaultSettings, exercisesMap, emptyState, uid };
 })();
